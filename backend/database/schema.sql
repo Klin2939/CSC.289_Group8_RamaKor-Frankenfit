@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS meal_log(
     protein_grams REAL NOT NULL,
     carbs_grams REAL NOT NULL,
     fat_grams REAL NOT NULL,
+    logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (user_id)
         REFERENCES users(user_id)
@@ -34,8 +35,8 @@ CREATE TABLE IF NOT EXISTS workout_log(
     workout_id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
     exercise_id INTEGER NOT NULL,
-    weight REAL NOT NULL,
-    reps INTEGER NOT NULL,
+    weight REAL NOT NULL CHECK(weight > 0),
+    reps INTEGER NOT NULL CHECK(reps > 0),
     workout_date DATE NOT NULL,
 
     FOREIGN KEY (user_id)
@@ -53,7 +54,7 @@ CREATE TABLE IF NOT EXISTS milestones(
     exercise_id INTEGER,
     -- Diet or exercise milestone
     milestone_type TEXT NOT NULL,
-    target_value REAL NOT NULL,
+    target_value REAL NOT NULL CHECK(target_value > 0),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (user_id)
