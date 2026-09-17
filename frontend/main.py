@@ -242,11 +242,250 @@ class LoginPage(tk.Frame):
 
 class RegisterPage(tk.Frame):
     def __init__(self, parent, controller):
-            super().__init__(parent)
-            self.controller = controller
+        super().__init__(parent)
+        self.controller = controller
 
-            register_button = ttk.Button(self, text="Register", command=lambda: controller.show_frame("LoginPage"))
-            register_button.pack(pady=10)
+        def create_account():
+
+            controller.show_frame("RegisterPage")
+
+            messagebox.showinfo(
+                "Create Account",
+                "Under Development: Account creation is still under development. Database integration and authentication will be implemented in a future update."
+            )
+
+        card = tk.Frame(
+            self,
+            bg="#292b2f",
+            highlightbackground="#606060",
+            highlightthickness=2
+        )
+
+        card.place(
+            relx=0.5,
+            rely=0.5,
+            anchor="center",
+            width=350,
+            height=540
+        )
+
+        # Create Account Header
+
+        header = tk.Frame(
+            card,
+            bg="#292b2f"
+        )
+
+        header.pack(
+            fill="x",
+            padx=18,
+            pady=(18, 10)
+        )
+
+        login_label = tk.Label(
+            header,
+            text="CREATE ACCOUNT",
+            font=("Arial", 11, "bold"),
+            fg="#dddddd",
+            bg="#292b2f"
+        )
+
+        login_label.pack(side="left")
+
+        # RamaKor-Franken-Fit Title
+
+        title_frame = tk.Frame(
+            card,
+            bg="#202124"
+        )
+
+        title_frame.pack(
+            fill="x",
+            padx=15,
+            pady=(5, 12)
+        )
+
+        title_label = tk.Label(
+            title_frame,
+            text="RamaKor-Franken-Fit",
+            font=("Arial", 17, "bold"),
+            fg="#ffffff",
+            bg="#202124"
+        )
+        title_label.pack(pady=10)
+
+        # Username
+
+        username_label = tk.Label(
+            card,
+            text="Username",
+            font=("Arial", 10),
+            fg="#c8c8c8",
+            bg="#292b2f"
+        )
+
+        username_label.pack(
+            anchor="w",
+            padx=15
+        )
+
+        username_entry = tk.Entry(
+            card,
+            font=("Arial", 11),
+            bg="#202124",
+            fg="#ffffff",
+            insertbackground="#ffffff",
+            relief="flat"
+        )
+
+        username_entry.pack(
+            fill="x",
+            padx=15,
+            pady=(3, 12),
+            ipady=7
+        )
+
+        # Name
+
+        name_label = tk.Label(
+            card,
+            text="Name",
+            font=("Arial", 10),
+            fg="#c8c8c8",
+            bg="#292b2f"
+        )
+        name_label.pack(
+            anchor="w",
+            padx=15
+        )
+        name_entry = tk.Entry(
+            card,
+            font=("Arial", 11),
+            bg="#202124",
+            fg="#ffffff",
+            insertbackground="#ffffff",
+            show="*",
+            relief="flat"
+        )
+        name_entry.pack(
+            fill="x",
+            padx=15,
+            pady=(3, 15),
+            ipady=7
+        )
+
+        # Email
+
+        email_label = tk.Label(
+            card,
+            text="Email",
+            font=("Arial", 10),
+            fg="#c8c8c8",
+            bg="#292b2f"
+        )
+
+        email_label.pack(
+            anchor="w",
+            padx=15
+        )
+
+        email_entry = tk.Entry(
+            card,
+            font=("Arial", 11),
+            bg="#202124",
+            fg="#ffffff",
+            insertbackground="#ffffff",
+            relief="flat"
+        )
+
+        email_entry.pack(
+            fill="x",
+            padx=15,
+            pady=(3, 12),
+            ipady=7
+        )
+
+        # Password
+
+        password_label = tk.Label(
+            card,
+            text="Password",
+            font=("Arial", 10),
+            fg="#c8c8c8",
+            bg="#292b2f"
+        )
+        password_label.pack(
+            anchor="w",
+            padx=15
+        )
+        password_entry = tk.Entry(
+            card,
+            font=("Arial", 11),
+            bg="#202124",
+            fg="#ffffff",
+            insertbackground="#ffffff",
+            show="*",
+            relief="flat"
+        )
+
+        password_entry.pack(
+            fill="x",
+            padx=15,
+            pady=(3, 15),
+            ipady=7
+        )
+
+        verify_password_label = tk.Label(
+            card,
+            text="Verify Password",
+            font=("Arial", 10),
+            fg="#c8c8c8",
+            bg="#292b2f"
+        )
+
+        verify_password_label.pack(
+            anchor="w",
+            padx=15
+            )
+        
+        verify_password_entry = tk.Entry(
+            card,
+            font=("Arial", 11),
+            bg="#202124",
+            fg="#ffffff",
+            insertbackground="#ffffff",
+            show="*",
+            relief="flat"
+        )
+
+        verify_password_entry.pack(
+            fill="x",
+            padx=15,
+            pady=(3, 15),
+            ipady=7
+        )
+
+        # Create Account Button
+        
+        create_account_button = tk.Button(
+            card,
+            text="Create account",
+            font=("Arial", 10),
+            bg="#292b2f",
+            fg="#d0d0d0",
+            activebackground="#35373b",
+            activeforeground="#ffffff",
+            relief="solid",
+            bd=1,
+            cursor="hand2",
+            command=create_account
+        )
+        create_account_button.pack(
+            fill="x",
+            padx=15,
+            ipady=6
+        )
+
 
 class HomePage(tk.Frame):
     def __init__(self, parent, controller):
