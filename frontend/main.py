@@ -2,6 +2,7 @@ from logging import root
 import tkinter as tk
 from tkinter import messagebox
 from tkinter import ttk
+from backend.models.User import User_Model
 
 # Create the main window
 class MainApplication(tk.Tk):
@@ -249,10 +250,33 @@ class RegisterPage(tk.Frame):
 
             controller.show_frame("RegisterPage")
 
+            name = name_entry.get()
+            email = email_entry.get()
+            password = password_entry.get()
+            verify_password = verify_password_entry.get()
+
+            if not name or not email or not password :
+                messagebox.showwarning(
+                    "Missing Info",
+                    "Please fill in all required fields."
+                )
+                return
+            elif password != verify_password:
+                messagebox.showwarning(
+                    "Password Mismatch",
+                    "Passwords do not match. Please try again."
+                )
+                return
+
+            user = User_Model(name, email, password)
+            user.Save_User()
+
+            """
             messagebox.showinfo(
                 "Create Account",
                 "Under Development: Account creation is still under development. Database integration and authentication will be implemented in a future update."
             )
+            """
 
         card = tk.Frame(
             self,

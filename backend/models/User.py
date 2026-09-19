@@ -1,4 +1,3 @@
-from flask import Flask, jsonify
 import requests
 
 BASE_URL = "http://localhost:5000"
