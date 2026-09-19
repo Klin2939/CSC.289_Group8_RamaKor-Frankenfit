@@ -314,37 +314,6 @@ class RegisterPage(tk.Frame):
         )
         title_label.pack(pady=10)
 
-        # Username
-
-        username_label = tk.Label(
-            card,
-            text="Username",
-            font=("Arial", 10),
-            fg="#c8c8c8",
-            bg="#292b2f"
-        )
-
-        username_label.pack(
-            anchor="w",
-            padx=15
-        )
-
-        username_entry = tk.Entry(
-            card,
-            font=("Arial", 11),
-            bg="#202124",
-            fg="#ffffff",
-            insertbackground="#ffffff",
-            relief="flat"
-        )
-
-        username_entry.pack(
-            fill="x",
-            padx=15,
-            pady=(3, 12),
-            ipady=7
-        )
-
         # Name
 
         name_label = tk.Label(
