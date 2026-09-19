@@ -69,6 +69,14 @@ def test_milestone_progress_is_zero_before_workout(database):
 	}
 
 
+# Verify progress is absent when no matching milestone exists.
+def test_milestone_progress_is_none_without_milestone(database):
+	user_id = queries.create_user("John Smith", "john@example.com", "hash")
+	exercise_id = queries.add_exercise("Row")
+
+	assert queries.get_milestone_progress(user_id, exercise_id) is None
+
+
 # Verify database constraints and user deletion cascades.
 def test_constraints_and_user_cascade_are_enforced(database):
 	user_id = queries.create_user("John Smith", "john@example.com", "hash")
@@ -92,3 +100,4 @@ def test_constraints_and_user_cascade_are_enforced(database):
 		assert connection.execute(
 			"SELECT COUNT(*) FROM workout_log WHERE user_id = ?", (user_id,)
 		).fetchone()[0] == 0
+	connection.close()
