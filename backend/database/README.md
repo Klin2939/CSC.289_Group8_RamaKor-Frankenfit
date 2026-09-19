@@ -11,10 +11,12 @@ Function references, see [QUERIES.md](QUERIES.md).
 
 ## Setup
 
-From the `backend` directory, initialize the database with:
+From the repository root, initialize the database with the project virtual
+environment:
 
 ```powershell
-python main.py
+cd backend
+..\.venv\Scripts\python.exe main.py
 ```
 
 This creates `frankenfit.db` in the current working directory. The schema uses
@@ -34,14 +36,31 @@ opening connections or writing SQL directly:
 ```python
 from database.queries import create_user, get_user_by_email
 
-user_id = create_user("Alex Smith", "alex@example.com", password_hash)
-user = get_user_by_email("alex@example.com")
+user_id = create_user("John Smith", "john@example.com", password_hash)
+user = get_user_by_email("john@example.com")
 ```
 
 The query functions open and close their own connections. 
 Insert functions commit before returning. 
 Read functions return SQLite tuples unless the function's reference says otherwise. 
  SQLite exceptions, including duplicate email and foreign-key errors, are not caught by this layer; callers should handle them at the API or UI boundary.
+
+## Testing
+
+From the repository root, run the database tests with:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+The tests use a temporary SQLite database, so they do not modify
+`backend/frankenfit.db`. The database test suite covers the connection helper,
+schema initialization, all query functions, constraints, and user deletion
+cascades. Coverage can be checked with:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --cov=backend.database --cov-report=term-missing
+```
 
 ## Data conventions
 
