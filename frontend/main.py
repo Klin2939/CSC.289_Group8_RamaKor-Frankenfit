@@ -250,11 +250,13 @@ class RegisterPage(tk.Frame):
 
             controller.show_frame("RegisterPage")
 
+            # Get user input from the entry fields
             name = name_entry.get()
             email = email_entry.get()
             password = password_entry.get()
             verify_password = verify_password_entry.get()
 
+            # Validate user input
             if not name or not email or not password :
                 messagebox.showwarning(
                     "Missing Info",
@@ -268,6 +270,7 @@ class RegisterPage(tk.Frame):
                 )
                 return
 
+            # Create a User_Model instance and save the user
             user = User_Model(name, email, password)
             user.Save_User()
 
@@ -485,6 +488,7 @@ class HomePage(tk.Frame):
         super().__init__(parent)
         self.controller = controller
 
+        # Create the header with a logout button
         header = tk.Frame(self)
         header.pack(side="top", fill="x")
 
@@ -492,9 +496,11 @@ class HomePage(tk.Frame):
                                    command=lambda: controller.show_frame("LoginPage"))
         logout_button.pack(side="right", pady=10, padx=10)
 
+        # Create the main content area with a welcome message and info cards
         home_label = ttk.Label(self, text="Welcome to the Home Page!")
         home_label.pack(pady=10)
 
+        # Function to create an info card
         def make_info_card(parent, Title, Description):
             card = tk.Frame(parent, bd=2, relief="groove", padx=10, pady=10)
             title_label = ttk.Label(card, text=Title, font=("Helvetica", 14, "bold"))
@@ -503,12 +509,15 @@ class HomePage(tk.Frame):
             description_label.pack(anchor="w")
             return card
 
+        # Create a frame to hold the info cards
         Info_display = tk.Frame(self)
         Info_display.pack(pady=20,fill="x")
 
+        # Configure the grid layout for the info cards
         for i in range(3):
             Info_display.grid_columnconfigure(i, weight=1)
 
+        # Create the info cards
         Calorie_Card = make_info_card(Info_display, "Calorie Tracker", "Track your daily calorie intake and monitor your progress.")
         Calorie_Card.grid(row=0, column=0, padx=10, sticky="ew")
 
