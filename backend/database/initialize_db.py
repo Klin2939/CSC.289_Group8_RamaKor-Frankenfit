@@ -2,6 +2,7 @@ from pathlib import Path
 
 from .connection import get_connection
 
+# Create the database tables from the shared schema file.
 def initialize_database():
     connection = get_connection()
 

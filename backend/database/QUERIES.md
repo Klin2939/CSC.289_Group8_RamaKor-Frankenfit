@@ -22,8 +22,8 @@ Creates a user and returns the new integer `user_id`.
 
 ```python
 user_id = queries.create_user(
-    "Alex Smith",
-    "alex@example.com",
+    "John Smith",
+    "john@example.com",
     password_hash,
     age=28,
     weight=175.5,
@@ -49,7 +49,7 @@ Tuple order:
 | 7 | `created_at` |
 
 ```python
-user = queries.get_user_by_email("alex@example.com")
+user = queries.get_user_by_email("john@example.com")
 if user is None:
     print("User not found")
 else:

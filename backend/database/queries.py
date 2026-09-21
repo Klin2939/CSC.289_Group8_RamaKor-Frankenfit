@@ -1,5 +1,6 @@
 from .connection import get_connection
 
+# Add a new user and return the generated user ID.
 def create_user(name, email, password_hash, age=None, weight=None, height=None):
     connection = get_connection()
     cursor = connection.execute(
@@ -15,6 +16,7 @@ def create_user(name, email, password_hash, age=None, weight=None, height=None):
 
     return user_id
 
+# Find one user by their unique email address.
 def get_user_by_email(email):
     connection = get_connection()
     user = connection.execute(
@@ -25,6 +27,7 @@ def get_user_by_email(email):
 
     return user
 
+# Add a meal and calculate its calories from the macronutrients.
 def add_meal(user_id, meal_name, protein, carbs, fat):
     calories = (protein * 4) + (carbs * 4) + (fat * 9)
 
@@ -42,6 +45,7 @@ def add_meal(user_id, meal_name, protein, carbs, fat):
 
     return meal_id
 
+# Return a user's meals, newest meals first.
 def get_meal_info(user_id):
     connection = get_connection()
     meals = connection.execute(
@@ -57,6 +61,7 @@ def get_meal_info(user_id):
 
     return meals
 
+# Calculate a user's total meal calories for a date.
 def calculate_calories(user_id, date):
     connection = get_connection()
     result = connection.execute(
@@ -72,6 +77,7 @@ def calculate_calories(user_id, date):
 
     return result[0]
 
+# Add an exercise and return the generated exercise ID.
 def add_exercise(exercise_name):
     connection = get_connection()
     cursor = connection.execute(
@@ -87,6 +93,7 @@ def add_exercise(exercise_name):
 
     return exercise_id
 
+# Return all available exercises in alphabetical order.
 def get_exercise_options():
     connection = get_connection()
     exercises = connection.execute(
@@ -100,6 +107,7 @@ def get_exercise_options():
 
     return exercises
 
+# Record a workout and return the generated workout log ID.
 def add_workout_log(user_id, exercise_id, weight, reps, workout_date):
     connection = get_connection()
     cursor = connection.execute(
@@ -116,6 +124,7 @@ def add_workout_log(user_id, exercise_id, weight, reps, workout_date):
 
     return workout_log_id
 
+# Return a user's workout history for one exercise.
 def get_exercise_history(user_id, exercise_id):
     connection = get_connection()
     history = connection.execute(
@@ -132,6 +141,7 @@ def get_exercise_history(user_id, exercise_id):
 
     return history
 
+# Return the highest recorded weight for one exercise.
 def get_exercise_pr(user_id, exercise_id):
     connection = get_connection()
     best = connection.execute(
@@ -147,6 +157,7 @@ def get_exercise_pr(user_id, exercise_id):
 
     return best[0]
 
+# Add a milestone and return the generated milestone ID.
 def add_milestone(user_id, milestone_type, target_value, exercise_id=None):
     connection = get_connection()
     cursor = connection.execute(
@@ -163,7 +174,7 @@ def add_milestone(user_id, milestone_type, target_value, exercise_id=None):
 
     return milestone_id
 
-# Only really for exercise milestones, diet has no use for this, I did need ai help for the sql on this one
+# Calculate progress toward an exercise milestone.
 def get_milestone_progress(user_id, exercise_id):
     connection = get_connection()
     progress = connection.execute(
