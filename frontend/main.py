@@ -10,7 +10,7 @@ class MainApplication(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("RamaKor-Franken-Fit")
-        self.geometry("720x480")
+        self.geometry("720x600")
         self.configure(bg="#24262d")
         self.resizable(False, False)
 
@@ -54,8 +54,7 @@ class LoginPage(tk.Frame):
 
             messagebox.showinfo(
                 "Login",
-                f"Login submitted for {username}.",
-                "This is a placeholder for the login functionality. Database integration and authentication will be implemented in a future update."
+                f"Login submitted for {username}. This is a placeholder for the login functionality. Database integration and authentication will be implemented in a future update."
             )
 
 
@@ -360,7 +359,6 @@ class RegisterPage(tk.Frame):
             bg="#202124",
             fg="#ffffff",
             insertbackground="#ffffff",
-            show="*",
             relief="flat"
         )
         name_entry.pack(
@@ -497,16 +495,55 @@ class HomePage(tk.Frame):
         logout_button.pack(side="right", pady=10, padx=10)
 
         # Create the main content area with a welcome message and info cards
-        home_label = ttk.Label(self, text="Welcome to the Home Page!")
+        home_label = ttk.Label(self, text="Ramakor-Frankenfit Dashboard", font=("Lucida Console", 20, "bold"))
         home_label.pack(pady=10)
 
         # Function to create an info card
-        def make_info_card(parent, Title, Description):
+        def make_info_card(parent, Title, Description, command):
             card = tk.Frame(parent, bd=2, relief="groove", padx=10, pady=10)
-            title_label = ttk.Label(card, text=Title, font=("Helvetica", 14, "bold"))
+            title_label = tk.Label(card, text=Title, font=("Helvetica", 14, "bold", "underline"))
             title_label.pack(anchor="w")
-            description_label = ttk.Label(card, text=Description, wraplength=400)
+            description_label = tk.Label(card, text=Description, wraplength=400)
             description_label.pack(anchor="w")
+
+            # Save the original background color of the card
+            normal_bg = card.cget("bg")
+            hover_bg = "#e0e0e0"
+
+            # Change the background color on hover
+            def on_enter(event):
+                card.config(bg=hover_bg)
+                title_label.config(bg=hover_bg)
+                description_label.config(bg=hover_bg)
+
+            def on_leave(event):
+                # Wait until Tkinter has finished moving between child widgets before checking if the mouse is still inside the card
+                card.after_idle(check_leave)
+
+            def mouse_is_inside_card():
+                x, y = card.winfo_pointerxy()
+                widget = card.winfo_containing(x, y)
+
+                while widget is not None:
+                    if widget == card:
+                        return True
+                    widget = widget.master
+
+                return False
+
+            def check_leave():
+                if not mouse_is_inside_card():
+                    card.config(bg=normal_bg)
+                    title_label.config(bg=normal_bg)
+                    description_label.config(bg=normal_bg)
+
+            # Make the whole card behave like a clickable button
+            for widget in (card, title_label, description_label):
+                widget.config(cursor="hand2")
+                widget.bind("<Button-1>", lambda event: command())
+                widget.bind("<Enter>", on_enter)
+                widget.bind("<Leave>", on_leave)
+                        
             return card
 
         # Create a frame to hold the info cards
@@ -518,21 +555,11 @@ class HomePage(tk.Frame):
             Info_display.grid_columnconfigure(i, weight=1)
 
         # Create the info cards
-        Calorie_Card = make_info_card(Info_display, "Calorie Tracker", "Track your daily calorie intake and monitor your progress.")
+        Calorie_Card = make_info_card(Info_display, "Calorie Tracker", "Track your daily calorie intake and monitor your progress.", lambda: messagebox.showinfo("Calorie Tracker", "This feature is under development."))
         Calorie_Card.grid(row=0, column=0, padx=10, sticky="ew")
 
-        Workout_Card = make_info_card(Info_display, "Workout Planner", "Plan your workouts and stay on top of your fitness goals.")
+        Workout_Card = make_info_card(Info_display, "Workout Planner", "Plan your workouts and stay on top of your fitness goals.", lambda: messagebox.showinfo("Workout Planner", "This feature is under development."))
         Workout_Card.grid(row=0, column=1, padx=10, sticky="ew")
-
-        footer = tk.Frame(self)
-        footer.pack(side="bottom", fill="x")
-
-        ClorieTracker_button = ttk.Button(footer, text="Calorie Tracker", command=lambda: messagebox.showinfo("Calorie Tracker", "This feature is under development."))
-        ClorieTracker_button.pack(side="left", pady=10, padx=10)
-
-        WorkoutTracker_button = ttk.Button(footer, text="Workout Planner", command=lambda: messagebox.showinfo("Workout Planner", "This feature is under development."))
-        WorkoutTracker_button.pack(side="right", pady=10, padx=10)
-
 
 
 
