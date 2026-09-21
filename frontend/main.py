@@ -10,7 +10,7 @@ class MainApplication(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("RamaKor-Franken-Fit")
-        self.geometry("720x480")
+        self.geometry("720x620")
         self.configure(bg="#24262d")
         self.resizable(False, False)
 
@@ -19,6 +19,7 @@ class MainApplication(tk.Tk):
         container.grid_rowconfigure(0, weight=1)
         container.grid_columnconfigure(0, weight=1)
 
+        self.current_user = None
         self.frames = {}
 
         for Page in (LoginPage, RegisterPage, HomePage):
@@ -30,8 +31,14 @@ class MainApplication(tk.Tk):
         self.show_frame("LoginPage")
 
     def show_frame(self, page_name):
+        if page_name == "HomePage" and self.current_user is None:
+            page_name = "LoginPage"
         frame = self.frames[page_name]
         frame.tkraise()
+
+    def logout(self):
+        self.current_user = None
+        self.show_frame("LoginPage")
 
 class LoginPage(tk.Frame):
 
@@ -40,33 +47,34 @@ class LoginPage(tk.Frame):
         self.controller = controller
         # Login Functions (Entering User/Pass)
 
+    
         def login():
-            username = username_entry.get()
+            email = email_entry.get().strip()
             password = password_entry.get()
-            if username == "" or password == "":
+            if email == "" or password == "":
                 messagebox.showwarning(
                     "Missing Info",
-                    "Please enter a username and password."
+                    "Please enter your email and password."
                 )
                 return
-
-            controller.show_frame("HomePage")
-
-            messagebox.showinfo(
-                "Login",
-                f"Login submitted for {username}.",
-                "This is a placeholder for the login functionality. Database integration and authentication will be implemented in a future update."
-            )
-
+            
+            user = User_Model(email=email, password=password)
+            success, data = user.Login_User()
+            if success:
+                controller.current_user = {
+                    "user_id": data["user_id"],
+                    "name": data["name"],
+                    "email": data["email"]
+                }
+                password_entry.delete(0, tk.END)
+                controller.show_frame("HomePage")
+                messagebox.showinfo("Login Successful",f"Welcome, {data['name']}!")
+            else:
+                messagebox.showerror("Login Failed", data.get("error", "Invalid email or password."))
 
         def create_account():
-
+            password_entry.delete(0, tk.END)
             controller.show_frame("RegisterPage")
-
-            messagebox.showinfo(
-                "Create Account",
-                "Under Development: Account creation is still under development. Database integration and authentication will be implemented in a future update."
-            )
 
         card = tk.Frame(
             self,
@@ -128,9 +136,9 @@ class LoginPage(tk.Frame):
         )
         title_label.pack(pady=10)
 
-        # Username
+        # Email
 
-        username_label = tk.Label(
+        email_label = tk.Label(
             card,
             text="Username",
             font=("Arial", 10),
@@ -138,12 +146,12 @@ class LoginPage(tk.Frame):
             bg="#292b2f"
         )
 
-        username_label.pack(
+        email_label.pack(
             anchor="w",
             padx=15
         )
 
-        username_entry = tk.Entry(
+        email_entry = tk.Entry(
             card,
             font=("Arial", 11),
             bg="#202124",
@@ -152,7 +160,7 @@ class LoginPage(tk.Frame):
             relief="flat"
         )
 
-        username_entry.pack(
+        email_entry.pack(
             fill="x",
             padx=15,
             pady=(3, 12),
@@ -247,12 +255,9 @@ class RegisterPage(tk.Frame):
         self.controller = controller
 
         def create_account():
-
-            controller.show_frame("RegisterPage")
-
             # Get user input from the entry fields
-            name = name_entry.get()
-            email = email_entry.get()
+            name = name_entry.get().strip()
+            email = email_entry.get().strip()
             password = password_entry.get()
             verify_password = verify_password_entry.get()
 
@@ -266,20 +271,30 @@ class RegisterPage(tk.Frame):
             elif password != verify_password:
                 messagebox.showwarning(
                     "Password Mismatch",
-                    "Passwords do not match. Please try again."
+                    "Passwords do not match. Try again."
                 )
                 return
 
             # Create a User_Model instance and save the user
             user = User_Model(name, email, password)
-            user.Save_User()
+            success, message = user.Save_User()
+            if success:
+                name_entry.delete(0, tk.END)
+                email_entry.delete(0, tk.END)
+                password_entry.delete(0, tk.END)
+                verify_password_entry.delete(0, tk.END)
+                messagebox.showinfo(
+                    "Account Created", 
+                    "Your account was created successfully. Please log in.")
+                controller.show_frame("LoginPage")
+            else:
+                messagebox.showerror("Registration Failed", message)
 
-            """
-            messagebox.showinfo(
-                "Create Account",
-                "Under Development: Account creation is still under development. Database integration and authentication will be implemented in a future update."
-            )
-            """
+        def back_to_login():
+            password_entry.delete(0, tk.END)
+            verify_password_entry.delete(0, tk.END)
+            controller.show_frame("LoginPage")
+
 
         card = tk.Frame(
             self,
@@ -293,7 +308,7 @@ class RegisterPage(tk.Frame):
             rely=0.5,
             anchor="center",
             width=350,
-            height=540
+            height=580
         )
 
         # Create Account Header
@@ -360,7 +375,6 @@ class RegisterPage(tk.Frame):
             bg="#202124",
             fg="#ffffff",
             insertbackground="#ffffff",
-            show="*",
             relief="flat"
         )
         name_entry.pack(
@@ -482,6 +496,11 @@ class RegisterPage(tk.Frame):
             ipady=6
         )
 
+        back_button = ttk.Button(
+            card, text="Back to Login", command=back_to_login
+        )
+        back_button.pack(fill="x", padx=15, pady=(8, 0))
+
 
 class HomePage(tk.Frame):
     def __init__(self, parent, controller):
@@ -532,19 +551,6 @@ class HomePage(tk.Frame):
 
         WorkoutTracker_button = ttk.Button(footer, text="Workout Planner", command=lambda: messagebox.showinfo("Workout Planner", "This feature is under development."))
         WorkoutTracker_button.pack(side="right", pady=10, padx=10)
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 if __name__ == "__main__":
