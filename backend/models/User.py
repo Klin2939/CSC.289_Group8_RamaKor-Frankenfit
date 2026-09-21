@@ -60,23 +60,10 @@ class User_Model():
     def Save_User(self):
         # Code to save the user to the database
         user_data = self.get_userinfo()
-
-        # Send a POST request to the /register endpoint of the Flask API
-        try:
-            response = requests.post(f"{BASE_URL}/register", json=user_data)
-
-            # Handle the response from the API
-            if response.status_code == 201:
-                print("User saved successfully")
-            elif response.status_code == 409:
-                print("Email is already registered")
-            elif response.status_code == 400:
-                print("Missing required fields:", response.json().get("missing", []))
-            else:
-                print("Unexpected error saving user:", response.json().get("error", "Unknown error"))
-        except requests.RequestException as e:
-            print(f"Error saving user: {e}")
-        pass
+        success, data = self._post("/register", user_data, 201)
+        if success:
+            return True, data.get("message", "User saved successfully")
+        return False, data["error"]
 
 
     def Login_User(self):
