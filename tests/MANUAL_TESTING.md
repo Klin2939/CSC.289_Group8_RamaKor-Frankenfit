@@ -1,6 +1,8 @@
 # FrankenFit Manual Testing
 
-These checks complement the automated database tests in `tests/test_queries.py`.
+These checks complement the automated database tests in
+`tests/unit/test_queries.py` and the front-to-back tests in
+`tests/e2e/test_frontend_backend.py`.
 Run them from the repository root in a test copy of the project. The commands
 below use the project's virtual environment directly, so activation is optional.
 
