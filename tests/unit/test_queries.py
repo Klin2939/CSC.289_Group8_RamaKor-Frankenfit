@@ -6,6 +6,8 @@ import pytest
 
 from backend.database import queries
 
+pytestmark = pytest.mark.unit
+
 
 # Verify user creation, meal storage, and calorie calculations.
 def test_user_and_meal_queries_use_schema(database):

@@ -1,7 +1,11 @@
 import sqlite3
 
+import pytest
+
 from backend.database.connection import get_connection
 from backend.database.initialize_db import initialize_database
+
+pytestmark = pytest.mark.unit
 
 
 # Verify database connections enable SQLite foreign-key enforcement.

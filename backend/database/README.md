@@ -50,7 +50,9 @@ Read functions return SQLite tuples unless the function's reference says otherwi
 From the repository root, run the database tests with:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q
+\.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pytest -m unit
 ```
 
 The tests use a temporary SQLite database, so they do not modify
@@ -59,7 +61,8 @@ schema initialization, all query functions, constraints, and user deletion
 cascades. Coverage can be checked with:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --cov=backend.database --cov-report=term-missing
+pip install pytest-cov
+pytest -m unit --cov=backend.database --cov-report=term-missing
 ```
 
 ## Data conventions
