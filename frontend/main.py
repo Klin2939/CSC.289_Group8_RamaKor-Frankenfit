@@ -46,8 +46,7 @@ class LoginPage(tk.Frame):
         super().__init__(parent)
         self.controller = controller
         # Login Functions (Entering User/Pass)
-
-    
+ 
         def login():
             email = email_entry.get().strip()
             password = password_entry.get()
@@ -58,13 +57,28 @@ class LoginPage(tk.Frame):
                 )
                 return
 
-            controller.show_frame("HomePage")
+            user = User_Model(email=email, password=password)
+            success, data = user.Login_User()
 
-            messagebox.showinfo(
-                "Login",
-                f"Login submitted for {username}. This is a placeholder for the login functionality. Database integration and authentication will be implemented in a future update."
-            )
+            if success:
+                controller.current_user = {
+                    "user_id": data["user_id"],
+                    "name": data["name"],
+                    "email": data["email"]
+                }
 
+                password_entry.delete(0, tk.END)
+                controller.show_frame("HomePage")
+
+                messagebox.showinfo(
+                    "Login Successful",
+                    f"Welcome, {data['name']}!"
+                )
+            else:
+                messagebox.showerror(
+                    "Login Failed",
+                    data.get("error", "Invalid email or password.")
+                )
 
         def create_account():
             password_entry.delete(0, tk.END)
@@ -134,7 +148,7 @@ class LoginPage(tk.Frame):
 
         email_label = tk.Label(
             card,
-            text="Username",
+            text="Email",
             font=("Arial", 10),
             fg="#c8c8c8",
             bg="#292b2f"
@@ -505,8 +519,11 @@ class HomePage(tk.Frame):
         header = tk.Frame(self)
         header.pack(side="top", fill="x")
 
-        logout_button = ttk.Button(header, text="Logout", 
-                                   command=lambda: controller.show_frame("LoginPage"))
+        logout_button = ttk.Button(
+            header,
+            text="Logout",
+            command=controller.logout  
+        )
         logout_button.pack(side="right", pady=10, padx=10)
 
         # Create the main content area with a welcome message and info cards
@@ -575,19 +592,6 @@ class HomePage(tk.Frame):
 
         Workout_Card = make_info_card(Info_display, "Workout Planner", "Plan your workouts and stay on top of your fitness goals.", lambda: messagebox.showinfo("Workout Planner", "This feature is under development."))
         Workout_Card.grid(row=0, column=1, padx=10, sticky="ew")
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 if __name__ == "__main__":
     app = MainApplication()
