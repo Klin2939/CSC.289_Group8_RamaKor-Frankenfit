@@ -2,26 +2,29 @@ import requests
 
 BASE_URL = "http://localhost:5000"
 
-class Workout_Model():
-    def __init__(self, workout_name="", weight=0, reps=0, sets=0):
-        self.workout_name = workout_name
-        self.weight = weight
-        self.reps = reps
-        self.sets = sets
+class Meal_Model():
+    def __init__(self, meal_name="", calories=0, protein=0, carbs=0, fats=0):
+        self.meal_name = meal_name
+        self.calories = calories
+        self.protein = protein
+        self.carbs = carbs
+        self.fat = fats
 
-    def get_workoutinfo(self):
+
+    def get_mealinfo(self):
         return {
-            "workout_name": self.workout_name,
-            "weight": self.weight,
-            "reps": self.reps,
-            "sets": self.sets
+            "meal_name": self.meal_name,
+            "calories": self.calories,
+            "protein": self.protein,
+            "carbs": self.carbs,
+            "fats": self.fat
         }
 
-    def _post(self, endpoint, workout_data, success_status):
+    def _post(self, endpoint, meal_data, success_status):
             try:
                 response = requests.post(
                     f"{BASE_URL}{endpoint}",
-                    json=workout_data,
+                    json=meal_data,
                     timeout=10
                 )
             except requests.Timeout:
@@ -56,11 +59,11 @@ class Workout_Model():
     
             return True, data
 
-    # Save the workout to the database
-    def Save_Workout(self):
-        # Code to save the workout to the database
-        workout_data = self.get_workoutinfo()
-        success, data = self._post("/", workout_data, 201)
+    # Save the meal to the database
+    def Save_Meal(self):
+        # Code to save the meal to the database
+        meal_data = self.get_mealinfo()
+        success, data = self._post("/", meal_data, 201)
         if success:
-            return True, data.get("message", "Workout saved successfully")
+            return True, data.get("message", "Meal saved successfully")
         return False, data["error"]
