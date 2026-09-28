@@ -32,18 +32,26 @@ def add_meal(user_id, meal_name, protein, carbs, fat):
     calories = (protein * 4) + (carbs * 4) + (fat * 9)
 
     connection = get_connection()
-    cursor = connection.execute(
-        """
-        INSERT INTO meal_log (user_id, meal_name, calories, protein_grams, carbs_grams, fat_grams) 
-        VALUES (?, ?, ?, ?, ?, ?)
-        """,
-        (user_id, meal_name, calories, protein, carbs, fat)
-    )
-    connection.commit()
-    meal_id = cursor.lastrowid
-    connection.close()
 
-    return meal_id
+    try: 
+        cursor = connection.execute(
+            """
+            INSERT INTO meal_log (user_id, meal_name, calories, protein_grams, carbs_grams, fat_grams) 
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (user_id, meal_name, calories, protein, carbs, fat)
+        )
+        connection.commit()
+        meal_id = cursor.lastrowid
+        
+        return meal_id
+
+    except:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close() # Make sure to close the connection in the finally block to ensure it always gets closed, even if an error occurs.
 
 # Return a user's meals, newest meals first.
 def get_meal_info(user_id):
