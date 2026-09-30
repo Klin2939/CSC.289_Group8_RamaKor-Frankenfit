@@ -34,6 +34,9 @@ class MainApplication(tk.Tk):
         if page_name == "HomePage" and self.current_user is None:
             page_name = "LoginPage"
         frame = self.frames[page_name]
+        if hasattr(frame, "on_show"):
+            frame.on_show()
+
         frame.tkraise()
 
     def logout(self):
@@ -203,6 +206,11 @@ class LoginPage(tk.Frame):
             pady=(3, 15),
             ipady=7
         )
+
+        # Allows users to press enter to submit login
+
+        email_entry.bind("<Return>", lambda event: login())
+        password_entry.bind("<Return>", lambda event: login())
 
         # Login Button
 
@@ -483,6 +491,10 @@ class RegisterPage(tk.Frame):
             ipady=7
         )
 
+        # Allows enter to submit registeration
+
+        verify_password_entry.bind("<Return>", lambda event: create_account())
+
         # Create Account Button
         
         create_account_button = tk.Button(
@@ -550,6 +562,9 @@ class HomePage(tk.Frame):
         home_label = ttk.Label(self, text="Ramakor-Frankenfit Dashboard", font=("Lucida Console", 20, "bold"))
         home_label.pack(pady=10)
 
+        self.welcome_label = ttk.Label(self, text="")
+        self.welcome_label.pack(pady=(0, 10))
+
         # Function to create an info card
         def make_info_card(parent, Title, Description, command):
             card = tk.Frame(parent, bd=2, relief="groove", padx=10, pady=10)
@@ -613,15 +628,13 @@ class HomePage(tk.Frame):
         Workout_Card = make_info_card(Info_display, "Workout Planner", "Plan your workouts and stay on top of your fitness goals.", lambda: messagebox.showinfo("Workout Planner", "This feature is under development."))
         Workout_Card.grid(row=0, column=1, padx=10, sticky="ew")
 
-        footer = tk.Frame(self)
-        footer.pack(side="bottom", fill="x")
-
-        ClorieTracker_button = ttk.Button(footer, text="Calorie Tracker", command=lambda: messagebox.showinfo("Calorie Tracker", "This feature is under development."))
-        ClorieTracker_button.pack(side="left", pady=10, padx=10)
-
-        WorkoutTracker_button = ttk.Button(footer, text="Workout Planner", command=lambda: controller.show_frame("WorkoutPage"))
-        WorkoutTracker_button.pack(side="right", pady=10, padx=10)
-
+    # Greets the current signed user inside of the dashboard
+    def on_show(self):
+        user = self.controller.current_user
+        if user is not None:
+            self.welcome_label.config(text=f"Welcome, {user['name']}!")
+        else:
+            self.welcome_label.config(text="")
 
 if __name__ == "__main__":
     app = MainApplication()
