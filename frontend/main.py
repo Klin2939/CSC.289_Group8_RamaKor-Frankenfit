@@ -521,6 +521,27 @@ class RegisterPage(tk.Frame):
         )
         back_button.pack(fill="x", padx=15, pady=(8, 0))
 
+class CaloriePage(tk.Frame):
+    def __init__(self, parent, controller):
+        super().__init__(parent)
+        self.controller = controller
+
+        # Create the header with a logout button
+        header = tk.Frame(self)
+        header.pack(side="top", fill="x")
+
+        logout_button = ttk.Button(header, text="Logout", 
+                                   command=lambda: controller.show_frame("LoginPage"))
+        logout_button.pack(side="right", pady=10, padx=10)
+
+        # Create the main content area with a welcome message and info cards
+        calorie_label = ttk.Label(self, text="Calorie Tracker")
+        calorie_label.pack(pady=10)
+
+        # Placeholder for calorie tracker content
+        placeholder_label = ttk.Label(self, text="This feature is under development.")
+        placeholder_label.pack(pady=20)
+
 class WorkoutPage(tk.Frame):
     def __init__(self, parent, controller):
         super().__init__(parent)
@@ -533,6 +554,10 @@ class WorkoutPage(tk.Frame):
         logout_button = ttk.Button(header, text="Logout", 
                                    command=lambda: controller.show_frame("LoginPage"))
         logout_button.pack(side="right", pady=10, padx=10)
+
+        home_button = ttk.Button(header, text="Home", 
+                                           command=lambda: controller.show_frame("HomePage"))
+        home_button.pack(side="left", pady=10, padx=10)
 
         # Create the main content area with a welcome message and info cards
         workout_label = ttk.Label(self, text="Workout Planner")
@@ -557,6 +582,10 @@ class HomePage(tk.Frame):
             command=controller.logout  
         )
         logout_button.pack(side="right", pady=10, padx=10)
+
+        home_button = ttk.Button(header, text="Home", 
+                                                   command=lambda: controller.show_frame("HomePage"))
+        home_button.pack(side="left", pady=10, padx=10)
 
         # Create the main content area with a welcome message and info cards
         home_label = ttk.Label(self, text="Ramakor-Frankenfit Dashboard", font=("Lucida Console", 20, "bold"))
@@ -622,10 +651,10 @@ class HomePage(tk.Frame):
             Info_display.grid_columnconfigure(i, weight=1)
 
         # Create the info cards
-        Calorie_Card = make_info_card(Info_display, "Calorie Tracker", "Track your daily calorie intake and monitor your progress.", lambda: messagebox.showinfo("Calorie Tracker", "This feature is under development."))
+        Calorie_Card = make_info_card(Info_display, "Calorie Tracker", "Track your daily calorie intake and monitor your progress.", lambda:controller.show_frame("CaloriePage"))
         Calorie_Card.grid(row=0, column=0, padx=10, sticky="ew")
 
-        Workout_Card = make_info_card(Info_display, "Workout Planner", "Plan your workouts and stay on top of your fitness goals.", lambda: messagebox.showinfo("Workout Planner", "This feature is under development."))
+        Workout_Card = make_info_card(Info_display, "Workout Planner", "Plan your workouts and stay on top of your fitness goals.", lambda:controller.show_frame("WorkoutPage"))
         Workout_Card.grid(row=0, column=1, padx=10, sticky="ew")
 
     # Greets the current signed user inside of the dashboard
