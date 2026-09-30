@@ -22,7 +22,7 @@ class MainApplication(tk.Tk):
         self.current_user = None
         self.frames = {}
 
-        for Page in (LoginPage, RegisterPage, HomePage):
+        for Page in (LoginPage, RegisterPage, HomePage, WorkoutPage, CaloriePage):
             page_name = Page.__name__
             frame = Page(parent=container, controller=self)
             self.frames[page_name] = frame
@@ -521,6 +521,26 @@ class RegisterPage(tk.Frame):
         )
         back_button.pack(fill="x", padx=15, pady=(8, 0))
 
+class WorkoutPage(tk.Frame):
+    def __init__(self, parent, controller):
+        super().__init__(parent)
+        self.controller = controller
+
+        # Create the header with a logout button
+        header = tk.Frame(self)
+        header.pack(side="top", fill="x")
+
+        logout_button = ttk.Button(header, text="Logout", 
+                                   command=lambda: controller.show_frame("LoginPage"))
+        logout_button.pack(side="right", pady=10, padx=10)
+
+        # Create the main content area with a welcome message and info cards
+        workout_label = ttk.Label(self, text="Workout Planner")
+        workout_label.pack(pady=10)
+
+        # Placeholder for workout planner content
+        placeholder_label = ttk.Label(self, text="This feature is under development.")
+        placeholder_label.pack(pady=20)
 
 class HomePage(tk.Frame):
     def __init__(self, parent, controller):
