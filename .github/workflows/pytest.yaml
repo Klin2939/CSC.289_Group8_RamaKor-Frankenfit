@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   unit-tests:
+    name: unit test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +43,7 @@ jobs:
         run: echo "No unit test files changed; tests skipped."
 
   e2e-tests:
+    name: e2e test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
