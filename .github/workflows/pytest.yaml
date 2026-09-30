@@ -1,0 +1,63 @@
+name: Pytest
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      unit: ${{ steps.filter.outputs.unit }}
+      e2e: ${{ steps.filter.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            unit:
+              - 'tests/unit/**'
+              - 'tests/conftest.py'
+              - 'backend/database/**'
+              - 'requirements.txt'
+              - 'pytest.ini'
+              - '.github/workflows/pytest.yaml'
+            e2e:
+              - 'tests/e2e/**'
+              - 'tests/conftest.py'
+              - 'frontend/**'
+              - 'backend/**'
+              - 'requirements.txt'
+              - 'pytest.ini'
+              - '.github/workflows/pytest.yaml'
+
+  unit-tests:
+    needs: changes
+    if: needs.changes.outputs.unit == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest tests/unit
+
+  e2e-tests:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest tests/e2e
