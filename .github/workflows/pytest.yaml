@@ -1,0 +1,78 @@
+name: Pytest
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  unit-tests:
+    name: unit test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            unit:
+              - 'tests/unit/**'
+              - 'tests/conftest.py'
+              - 'backend/database/**'
+              - 'requirements.txt'
+              - 'pytest.ini'
+              - '.github/workflows/pytest.yaml'
+
+      - uses: actions/setup-python@v5
+        if: steps.filter.outputs.unit == 'true'
+        with:
+          python-version: "3.12"
+          
+      - name: Install dependencies and run unit tests
+        if: steps.filter.outputs.unit == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pytest tests/unit
+
+      - name: Skip unit tests
+        if: steps.filter.outputs.unit != 'true'
+        run: echo "No unit test files changed; tests skipped."
+
+  e2e-tests:
+    name: e2e test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            e2e:
+              - 'tests/e2e/**'
+              - 'tests/conftest.py'
+              - 'frontend/**'
+              - 'backend/**'
+              - 'requirements.txt'
+              - 'pytest.ini'
+              - '.github/workflows/pytest.yaml'
+
+      - uses: actions/setup-python@v5
+        if: steps.filter.outputs.e2e == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies and run E2E tests
+        if: steps.filter.outputs.e2e == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pytest tests/e2e
+
+      - name: Skip E2E tests
+        if: steps.filter.outputs.e2e != 'true'
+        run: echo "No E2E-related files changed; tests skipped."
