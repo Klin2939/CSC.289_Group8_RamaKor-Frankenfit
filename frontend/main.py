@@ -534,6 +534,10 @@ class CaloriePage(tk.Frame):
                                    command=lambda: controller.show_frame("LoginPage"))
         logout_button.pack(side="right", pady=10, padx=10)
 
+        home_button = ttk.Button(header, text="Home", 
+                                           command=lambda: controller.show_frame("HomePage"))
+        home_button.pack(side="left", pady=10, padx=10)
+
         # Create the main content area with a welcome message and info cards
         calorie_label = ttk.Label(self, text="Calorie Tracker")
         calorie_label.pack(pady=10)
