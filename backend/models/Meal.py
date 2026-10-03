@@ -63,7 +63,7 @@ class Meal_Model():
     def Save_Meal(self):
         # Code to save the meal to the database
         meal_data = self.get_mealinfo()
-        success, data = self._post("/", meal_data, 201)
+        success, data = self._post("/meals", meal_data, 201)
         if success:
             return True, data.get("message", "Meal saved successfully")
         return False, data["error"]
