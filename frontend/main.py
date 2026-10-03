@@ -1,8 +1,8 @@
-from logging import root
 import tkinter as tk
 from tkinter import messagebox
 from tkinter import ttk
 from backend.models.User import User_Model
+from backend.models.Meal import Meal_Model
 
 # Create the main window
 class MainApplication(tk.Tk):
@@ -527,21 +527,106 @@ class CaloriePage(tk.Frame):
         super().__init__(parent)
         self.controller = controller
 
+        # Function to add a meal
+        def add_meal():
+            meal_name = MealName_entry.get().strip()
+            carbs = Carbs_entry.get().strip()
+            protein = Protein_entry.get().strip()
+            fat = Fat_entry.get().strip()
+
+            if not meal_name or not carbs or not protein or not fat:
+                messagebox.showwarning(
+                    "Missing Info",
+                    "Please fill in all required fields."
+                )
+                return
+
+            try:
+                carbs = float(carbs)
+                protein = float(protein)
+                fat = float(fat)
+            except ValueError:
+                messagebox.showerror(
+                    "Invalid Input",
+                    "Carbs, Protein, and Fat must be numeric values."
+                )
+                return
+
+            user_id = controller.current_user["user_id"]
+            meal = Meal_Model(user_id=user_id, meal_name=meal_name, protein=protein, carbs=carbs, fat=fat)
+            success, message = meal.Save_Meal()
+
+            if success:
+                MealName_entry.delete(0, tk.END)
+                Carbs_entry.delete(0, tk.END)
+                Protein_entry.delete(0, tk.END)
+                Fat_entry.delete(0, tk.END)
+                messagebox.showinfo("Meal Added", "Meal added successfully.")
+                load_meals()
+            else:
+                messagebox.showerror("Error", message)
+
+        # Function to load meals from the server and display them in the listbox
+        def load_meals():
+            user_id = controller.current_user["user_id"]
+            success, data = Meal_Model.Get_Meals(user_id=user_id)
+
+            if success:
+                listbox.delete(0, tk.END)
+                for meal in data:
+                    meal_info = f"{meal['meal_name']} - Carbs: {meal['carbs']}, Protein: {meal['protein']}, Fat: {meal['fat']}"
+                    listbox.insert(tk.END, meal_info)
+            else:
+                messagebox.showerror("Error", data)
+
         # Create the header with a logout button
         header = tk.Frame(self)
         header.pack(side="top", fill="x")
 
         logout_button = ttk.Button(header, text="Logout", 
-                                   command=lambda: controller.show_frame("LoginPage"))
+                                   command=lambda: self.controller.logout())
         logout_button.pack(side="right", pady=10, padx=10)
 
-        # Create the main content area with a welcome message and info cards
-        calorie_label = ttk.Label(self, text="Calorie Tracker")
-        calorie_label.pack(pady=10)
+        home_button = ttk.Button(header, text="Home", 
+                                                   command=lambda: self.controller.show_frame("HomePage"))
+        home_button.pack(side="left", pady=10, padx=10)
 
-        # Placeholder for calorie tracker content
-        placeholder_label = ttk.Label(self, text="This feature is under development.")
-        placeholder_label.pack(pady=20)
+        # Create the main content area with a welcome message and info cards
+        calorie_form = ttk.Label(self, text="Calorie Tracker")
+        calorie_form.pack(pady=10)
+
+        Mealcard = tk.Frame(self, bd=2, relief="groove", padx=10, pady=10)
+        
+        MealName_label = tk.Label(Mealcard, text="Meal Name:")
+        MealName_label.pack(pady=5) 
+        MealName_entry = tk.Entry(Mealcard, width=30)
+        MealName_entry.pack(pady=5)
+
+        Carbs_label = tk.Label(Mealcard, text="Carbs (g):")
+        Carbs_label.pack(pady=5)
+        Carbs_entry = tk.Entry(Mealcard, width=30)
+        Carbs_entry.pack(pady=5)
+
+        Protein_label = tk.Label(Mealcard, text="Protein (g):")
+        Protein_label.pack(pady=5)
+        Protein_entry = tk.Entry(Mealcard, width=30)
+        Protein_entry.pack(pady=5)
+
+        Fat_label = tk.Label(Mealcard, text="Fat (g):")
+        Fat_label.pack(pady=5)
+        Fat_entry = tk.Entry(Mealcard, width=30)
+        Fat_entry.pack(pady=5)
+
+        Mealcard.pack(pady=10)
+        
+        tk.Button(Mealcard, text="Add Meal", command=add_meal).pack(pady=5)
+        
+        listbox = tk.Listbox(Mealcard, width=50, height=8)
+        listbox.pack(pady=10)
+        
+        tk.Button(Mealcard, text="Refresh", command=load_meals).pack(pady=5)
+
+        self.on_show = load_meals
 
 class WorkoutPage(tk.Frame):
 =======
@@ -556,7 +641,7 @@ class MealPage(tk.Frame):
         header.pack(side="top", fill="x")
 
         logout_button = ttk.Button(header, text="Logout", 
-                                   command=lambda: controller.show_frame("LoginPage"))
+                                   command=lambda: self.controller.logout())
         logout_button.pack(side="right", pady=10, padx=10)
 
         home_button = ttk.Button(header, text="Home", 

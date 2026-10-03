@@ -3,21 +3,21 @@ import requests
 BASE_URL = "http://localhost:5000"
 
 class Meal_Model():
-    def __init__(self, meal_name="", calories=0, protein=0, carbs=0, fats=0):
+    def __init__(self, user_id="", meal_name="", protein=0, carbs=0, fat=0):
+        self.user_id = user_id
         self.meal_name = meal_name
-        self.calories = calories
         self.protein = protein
         self.carbs = carbs
-        self.fat = fats
+        self.fat = fat
 
 
     def get_mealinfo(self):
         return {
+            "user_id": self.user_id,
             "meal_name": self.meal_name,
-            "calories": self.calories,
             "protein": self.protein,
             "carbs": self.carbs,
-            "fats": self.fat
+            "fat": self.fat
         }
 
     def _post(self, endpoint, meal_data, success_status):
@@ -63,7 +63,29 @@ class Meal_Model():
     def Save_Meal(self):
         # Code to save the meal to the database
         meal_data = self.get_mealinfo()
-        success, data = self._post("/", meal_data, 201)
+        success, data = self._post("/meals", meal_data, 201)
         if success:
             return True, data.get("message", "Meal saved successfully")
         return False, data["error"]
+
+    @staticmethod
+    def Get_Meals(user_id):
+        try:
+            response = requests.get(f"{BASE_URL}/meals/{user_id}", timeout=10)
+        except requests.Timeout:
+            return False, "The server took too long to respond. Try again."
+        except requests.RequestException:
+            return False, "Cannot connect to the server. Make sure the Flask API is currently running."
+
+        if response.status_code != 200:
+            return False, f"Request failed (HTTP {response.status_code})."
+
+        try:
+            data = response.json()
+        except ValueError:
+            return False, "The server returned an invalid response."
+
+        if not isinstance(data, list):
+            return False, "The server returned an unexpected response."
+
+        return True, data
