@@ -521,6 +521,7 @@ class RegisterPage(tk.Frame):
         )
         back_button.pack(fill="x", padx=15, pady=(8, 0))
 
+<<<<<<< Updated upstream
 class CaloriePage(tk.Frame):
     def __init__(self, parent, controller):
         super().__init__(parent)
@@ -543,6 +544,9 @@ class CaloriePage(tk.Frame):
         placeholder_label.pack(pady=20)
 
 class WorkoutPage(tk.Frame):
+=======
+class MealPage(tk.Frame):
+>>>>>>> Stashed changes
     def __init__(self, parent, controller):
         super().__init__(parent)
         self.controller = controller
@@ -560,10 +564,10 @@ class WorkoutPage(tk.Frame):
         home_button.pack(side="left", pady=10, padx=10)
 
         # Create the main content area with a welcome message and info cards
-        workout_label = ttk.Label(self, text="Workout Planner")
-        workout_label.pack(pady=10)
+        meal_label = ttk.Label(self, text="Meal Planner")
+        meal_label.pack(pady=10)
 
-        # Placeholder for workout planner content
+        # Placeholder for meal planner content
         placeholder_label = ttk.Label(self, text="This feature is under development.")
         placeholder_label.pack(pady=20)
 
