@@ -521,7 +521,6 @@ class RegisterPage(tk.Frame):
         )
         back_button.pack(fill="x", padx=15, pady=(8, 0))
 
-<<<<<<< Updated upstream
 class CaloriePage(tk.Frame):
     def __init__(self, parent, controller):
         super().__init__(parent)
@@ -629,9 +628,6 @@ class CaloriePage(tk.Frame):
         self.on_show = load_meals
 
 class WorkoutPage(tk.Frame):
-=======
-class MealPage(tk.Frame):
->>>>>>> Stashed changes
     def __init__(self, parent, controller):
         super().__init__(parent)
         self.controller = controller
