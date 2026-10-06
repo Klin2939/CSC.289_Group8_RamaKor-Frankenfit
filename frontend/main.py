@@ -526,6 +526,12 @@ class CaloriePage(tk.Frame):
         super().__init__(parent)
         self.controller = controller
 
+        # Store the icons as instance variables to prevent them from being garbage collected
+        self.home_icon = tk.PhotoImage(file="frontend/assets/home.png")
+        self.logout_icon = tk.PhotoImage(file="frontend/assets/logout.png")
+        self.add_meal_icon = tk.PhotoImage(file="frontend/assets/add_meal.png")
+        self.refresh_icon = tk.PhotoImage(file="frontend/assets/refresh.png")
+
         # Function to add a meal
         def add_meal():
             meal_name = MealName_entry.get().strip()
@@ -582,48 +588,63 @@ class CaloriePage(tk.Frame):
         header = tk.Frame(self)
         header.pack(side="top", fill="x")
 
-        logout_button = ttk.Button(header, text="Logout", 
+        logout_button = ttk.Button(header, text="Logout   ", image=self.logout_icon, compound="right",
                                    command=lambda: self.controller.logout())
         logout_button.pack(side="right", pady=10, padx=10)
 
-        home_button = ttk.Button(header, text="Home", 
-                                                   command=lambda: self.controller.show_frame("HomePage"))
+        home_button = ttk.Button(header, text="   Home", image=self.home_icon, compound="left",
+                                   command=lambda: self.controller.show_frame("HomePage"))
         home_button.pack(side="left", pady=10, padx=10)
 
         # Create the main content area with a welcome message and info cards
-        calorie_form = ttk.Label(self, text="Calorie Tracker")
-        calorie_form.pack(pady=10)
+        calorie_form = ttk.Label(self, text="Calorie Tracker", font=("Lucida Console", 20, "bold"))
+        calorie_form.pack(pady=5)
 
         Mealcard = tk.Frame(self, bd=2, relief="groove", padx=10, pady=10)
         
-        MealName_label = tk.Label(Mealcard, text="Meal Name:")
-        MealName_label.pack(pady=5) 
+        MealName_label = tk.Label(Mealcard, text="Meal Name:", font=("Arial", 12, "underline"))
+        MealName_label.pack(pady=(5,1)) 
         MealName_entry = tk.Entry(Mealcard, width=30)
-        MealName_entry.pack(pady=5)
+        MealName_entry.pack(pady=(0, 6))
 
-        Carbs_label = tk.Label(Mealcard, text="Carbs (g):")
-        Carbs_label.pack(pady=5)
-        Carbs_entry = tk.Entry(Mealcard, width=30)
-        Carbs_entry.pack(pady=5)
+        Carbs_label = tk.Label(Mealcard, text="Carbs:", font=("Arial", 12, "underline"))
+        Carbs_label.pack(pady=(5, 1))
+        Carbs_frame = tk.Frame(Mealcard)
+        Carbs_frame.pack(pady=(0, 6))
+        Carbs_var = tk.StringVar(value="0.0")
+        Carbs_entry = tk.Spinbox(Carbs_frame, from_=0, to=1000, increment=0.5, width=6, textvariable=Carbs_var, justify="right")
+        Carbs_entry.pack(side="left")
+        Carbs_unit = tk.Label(Carbs_frame, text="g", font=("Arial", 10, "bold"))
+        Carbs_unit.pack(side="left", padx=(1, 0))
 
-        Protein_label = tk.Label(Mealcard, text="Protein (g):")
-        Protein_label.pack(pady=5)
-        Protein_entry = tk.Entry(Mealcard, width=30)
-        Protein_entry.pack(pady=5)
+        Protein_label = tk.Label(Mealcard, text="Protein:", font=("Arial", 12, "underline"))
+        Protein_label.pack(pady=(5, 1))
+        Protein_frame = tk.Frame(Mealcard)
+        Protein_frame.pack(pady=(0, 6))
+        Protein_var = tk.StringVar(value="0.0")
+        Protein_entry = tk.Spinbox(Protein_frame, from_=0, to=1000, increment=0.5, width=6, textvariable=Protein_var, justify="right")
+        Protein_entry.pack(side="left")
+        Protein_unit = tk.Label(Protein_frame, text="g", font=("Arial", 10, "bold"))
+        Protein_unit.pack(side="left", padx=(1, 0))
 
-        Fat_label = tk.Label(Mealcard, text="Fat (g):")
-        Fat_label.pack(pady=5)
-        Fat_entry = tk.Entry(Mealcard, width=30)
-        Fat_entry.pack(pady=5)
+        Fat_label = tk.Label(Mealcard, text="Fat:", font=("Arial", 12, "underline"))
+        Fat_label.pack(pady=(5, 1))
+        Fat_frame = tk.Frame(Mealcard)
+        Fat_frame.pack(pady=(0, 10))
+        Fat_var = tk.StringVar(value="0.0")
+        Fat_entry = tk.Spinbox(Fat_frame, from_=0, to=1000, increment=0.5, width=6, textvariable=Fat_var, justify="right")
+        Fat_entry.pack(side="left")
+        Fat_unit = tk.Label(Fat_frame, text="g", font=("Arial", 10, "bold"))
+        Fat_unit.pack(side="left", padx=(1, 0))
 
         Mealcard.pack(pady=10)
         
-        tk.Button(Mealcard, text="Add Meal", command=add_meal).pack(pady=5)
+        tk.Button(Mealcard, text="Add Meal", image=self.add_meal_icon, compound="left", command=add_meal).pack(pady=5)
         
         listbox = tk.Listbox(Mealcard, width=50, height=8)
-        listbox.pack(pady=10)
+        listbox.pack(pady=(8, 5))
         
-        tk.Button(Mealcard, text="Refresh", command=load_meals).pack(pady=5)
+        tk.Button(Mealcard, text="   Refresh", image=self.refresh_icon, compound="left", command=load_meals).pack(pady=5)
 
         self.on_show = load_meals
 
@@ -632,16 +653,20 @@ class WorkoutPage(tk.Frame):
         super().__init__(parent)
         self.controller = controller
 
+        # Store the icons as instance variables to prevent them from being garbage collected
+        self.home_icon = tk.PhotoImage(file="frontend/assets/home.png")
+        self.logout_icon = tk.PhotoImage(file="frontend/assets/logout.png")
+
         # Create the header with a logout button
         header = tk.Frame(self)
         header.pack(side="top", fill="x")
 
-        logout_button = ttk.Button(header, text="Logout", 
+        logout_button = ttk.Button(header, text="Logout   ", image=self.logout_icon, compound="right",
                                    command=lambda: self.controller.logout())
         logout_button.pack(side="right", pady=10, padx=10)
 
-        home_button = ttk.Button(header, text="Home", 
-                                           command=lambda: controller.show_frame("HomePage"))
+        home_button = ttk.Button(header, text="   Home", image=self.home_icon, compound="left",
+                                                   command=lambda: controller.show_frame("HomePage"))
         home_button.pack(side="left", pady=10, padx=10)
 
         # Create the main content area with a welcome message and info cards
@@ -657,18 +682,19 @@ class HomePage(tk.Frame):
         super().__init__(parent)
         self.controller = controller
 
+        # Store the icons as instance variables to prevent them from being garbage collected
+        self.home_icon = tk.PhotoImage(file="frontend/assets/home.png")
+        self.logout_icon = tk.PhotoImage(file="frontend/assets/logout.png")
+
         # Create the header with a logout button
         header = tk.Frame(self)
         header.pack(side="top", fill="x")
 
-        logout_button = ttk.Button(
-            header,
-            text="Logout",
-            command=controller.logout  
-        )
+        logout_button = ttk.Button(header, text="Logout   ", image=self.logout_icon, compound="right",
+                                   command=lambda: self.controller.logout())
         logout_button.pack(side="right", pady=10, padx=10)
 
-        home_button = ttk.Button(header, text="Home", 
+        home_button = ttk.Button(header, text="   Home", image=self.home_icon, compound="left",
                                                    command=lambda: controller.show_frame("HomePage"))
         home_button.pack(side="left", pady=10, padx=10)
 
