@@ -1,3 +1,4 @@
+# Runtime dependencies
 bcrypt==5.0.0
 blinker==1.9.0
 certifi==2026.7.22
@@ -11,4 +12,6 @@ MarkupSafe==3.0.3
 requests==2.34.2
 urllib3==2.8.0
 Werkzeug==3.1.8
+
+# Test dependencies
 pytest==9.1.1

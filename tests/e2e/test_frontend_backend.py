@@ -13,6 +13,7 @@ sys.path.insert(0, str(BACKEND_ROOT.resolve()))
 
 from api.app import app
 from database import queries
+from backend.models import Meal as meal_model
 from backend.models import User as user_model
 
 pytestmark = pytest.mark.e2e
@@ -44,11 +45,30 @@ def running_api(tmp_path, monkeypatch):
         "BASE_URL",
         f"http://127.0.0.1:{server.server_port}",
     )
+    monkeypatch.setattr(
+        meal_model,
+        "BASE_URL",
+        f"http://127.0.0.1:{server.server_port}",
+    )
 
     yield database_path
 
     server.shutdown()
     server_thread.join()
+
+
+@pytest.fixture
+def registered_frontend_user(running_api):
+    user = user_model.User_Model(
+        name="John Smith",
+        email="john@example.com",
+        password="testpass",
+    )
+    success, message = user.Save_User()
+
+    assert success is True
+    assert message == "User registered successfully"
+    return queries.get_user_by_email("john@example.com")[0]
 
 
 # Verify the frontend user model can register through Flask into SQLite.
@@ -164,3 +184,96 @@ def test_frontend_registration_rejects_duplicate_email(running_api):
 
     assert success is False
     assert message == "Email is already registered"
+
+
+# Verify the Calorie Tracker meal model saves meals through Flask into SQLite.
+def test_frontend_meal_save_and_retrieval_reach_database(
+    registered_frontend_user,
+):
+    meal = meal_model.Meal_Model(
+        user_id=registered_frontend_user,
+        meal_name="Chicken bowl",
+        protein=30,
+        carbs=45,
+        fat=10,
+    )
+
+    success, message = meal.Save_Meal()
+
+    assert success is True
+    assert message == "Meal added successfully"
+
+    found, meals = meal_model.Meal_Model.Get_Meals(registered_frontend_user)
+
+    assert found is True
+    assert len(meals) == 1
+    assert meals[0]["meal_name"] == "Chicken bowl"
+    assert meals[0]["calories"] == 390
+    assert meals[0]["protein"] == 30
+    assert meals[0]["carbs"] == 45
+    assert meals[0]["fat"] == 10
+    assert queries.get_meal_info(registered_frontend_user)[0][1:6] == (
+        "Chicken bowl",
+        390.0,
+        30.0,
+        45.0,
+        10.0,
+    )
+
+
+# Verify the Calorie Tracker meal model returns an empty list for a new user.
+def test_frontend_meal_retrieval_returns_empty_list(registered_frontend_user):
+    success, meals = meal_model.Meal_Model.Get_Meals(registered_frontend_user)
+
+    assert success is True
+    assert meals == []
+
+
+# Verify the Calorie Tracker meal model surfaces missing nutrient errors.
+def test_frontend_meal_save_rejects_missing_nutrient(registered_frontend_user):
+    meal = meal_model.Meal_Model(
+        user_id=registered_frontend_user,
+        meal_name="Chicken bowl",
+        protein=30,
+        carbs=None,
+        fat=10,
+    )
+
+    success, message = meal.Save_Meal()
+
+    assert success is False
+    assert message == "Missing required fields: carbs"
+
+
+# Verify the Calorie Tracker meal model surfaces invalid nutrient errors.
+def test_frontend_meal_save_rejects_negative_nutrient(registered_frontend_user):
+    meal = meal_model.Meal_Model(
+        user_id=registered_frontend_user,
+        meal_name="Chicken bowl",
+        protein=30,
+        carbs=45,
+        fat=-1,
+    )
+
+    success, message = meal.Save_Meal()
+
+    assert success is False
+    assert message == "Nutrients must be non-negative numbers"
+
+
+# Verify the Calorie Tracker meal model rejects a user ID absent from SQLite.
+def test_frontend_meal_save_rejects_unknown_user(running_api):
+    meal = meal_model.Meal_Model(
+        user_id=999,
+        meal_name="Chicken bowl",
+        protein=30,
+        carbs=45,
+        fat=10,
+    )
+
+    success, message = meal.Save_Meal()
+
+    assert success is False
+    assert message == (
+        "User ID not found. Please ensure the user_id is valid."
+    )
