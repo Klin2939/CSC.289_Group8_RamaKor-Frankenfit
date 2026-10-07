@@ -1,15 +1,16 @@
 # FrankenFit Test Report
 
-**Date:** 2026-09-22  
-**Status:** Initial testing baseline
+**Date:** 2026-10-06
+**Status:** Expanded frontend UI coverage
 
 ## Test Summary
 
 | Test group | Location | Result |
 |---|---|---:|
 | Unit tests | `tests/unit/` | 7 passed |
-| End-to-end tests | `tests/e2e/` | 7 passed |
-| **Total** |  | **14 passed** |
+| E2E tests | `tests/e2e/` | 12 passed |
+| UI tests | `tests/ui/` | 10 passed |
+| **Total** |  | **29 passed** |
 
 ## How To Run
 
@@ -26,7 +27,12 @@ Run one group only:
 ```powershell
 pytest -m unit
 pytest -m e2e
+pytest -m ui
 ```
+
+To run tests manually on GitHub, open **Actions → Pytest → Run workflow** and
+choose `unit`, `e2e`, `ui`, or `all` from the **Test suite to run** dropdown.
+The UI suite runs on a Windows runner.
 
 ## Current Coverage
 
@@ -50,8 +56,27 @@ pytest -m e2e
 - Missing registration field rejection
 - Missing login field rejection
 - Duplicate email rejection
+- Calorie Tracker meal save and retrieval through Flask into SQLite
+- Empty meal-list retrieval
+- Missing and negative nutrient rejection
+- Rejection of a meal for an unknown user ID
 
 The e2e tests start a temporary Flask server and use an isolated SQLite database. No manually running Flask server is required.
+
+### UI tests
+
+- App starts on Login and warns when credentials are empty
+- Failed login stays on Login
+- Successful login opens the homepage and shows the user's welcome message
+- Create-account and back-to-login navigation
+- Homepage Calorie Tracker navigation, Home button, and logout
+- Calorie Tracker meal submission using macro spinboxes
+- Meal filtering by name and macro range, including invalid range rejection
+- Home redirects to Login when no user is signed in
+- Workout Planner opens the Meal Planner placeholder and returns Home
+
+The UI suite is in `tests/ui/` and runs separately from API E2E tests. It
+requires a graphical desktop and has its own Windows GitHub Actions job.
 
 ## Manual Testing
 
@@ -60,4 +85,4 @@ Manual API, Postman, and Tkinter frontend instructions are documented in
 
 ## Future Testing
 
-- Add coverage for meal and workout reports or graphs when those features are implemented.
+- Add coverage for workout page functions and graphical developments such as graphs/charts.

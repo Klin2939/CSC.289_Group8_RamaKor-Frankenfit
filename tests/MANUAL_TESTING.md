@@ -1,8 +1,9 @@
 # FrankenFit Manual Testing
 
 These checks complement the automated database tests in
-`tests/unit/test_queries.py` and the front-to-back tests in
-`tests/e2e/test_frontend_backend.py`.
+`tests/unit/`, the frontend/backend tests in
+`tests/e2e/`, and the Tkinter UI tests in
+`tests/ui/`.
 Run them from the repository root in a test copy of the project. The commands
 below use the project's virtual environment directly, so activation is optional.
 
@@ -74,6 +75,43 @@ connection.close()
 database_path.unlink()
 '@ | .\.venv\Scripts\python.exe -
 ```
+
+## Tkinter UI checks
+
+Initialize the database as described above. Start the API in one PowerShell
+window:
+
+```powershell
+cd backend
+..\.venv\Scripts\python.exe -m api.app
+```
+
+From the repository root in a second PowerShell window, launch the desktop app:
+
+```powershell
+.\.venv\Scripts\python.exe -m frontend.main
+```
+
+From the repository root, run the automated Tkinter tests on a machine with a
+graphical desktop.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -m ui
+```
+
+With the app open and signed in, verify the following frontend behavior:
+
+1. The homepage's **Calorie Tracker** card opens the tracker form.
+2. Enter a meal name and macro amounts, select **Add Meal**, and confirm the
+   new meal appears in the list. Use **Refresh** to reload the list.
+3. Select **Filter Meals**, search by part of a meal name, or enter nutrient
+   minimum/maximum values. Confirm the list shows only matching meals.
+   Enter a minimum greater than its maximum and confirm an invalid-filter
+   warning appears while the filter dialog remains open.
+4. Select **Show All Meals** to restore the full list, then close the filter
+   dialog.
+5. Select **Workout Planner** and confirm it opens the Meal Planner
+   under-development placeholder. **Home** returns to the dashboard.
 
 ## API checks
 
