@@ -1,5 +1,3 @@
-from datetime import date
-
 import sqlite3
 
 import pytest
@@ -19,18 +17,19 @@ def test_user_and_meal_queries_use_schema(database):
 
 	user = queries.get_user_by_email("john@example.com")
 	meal_id = queries.add_meal(user_id, "Chicken bowl", 30, 45, 10)
+	meals = queries.get_meal_info(user_id)
 
 	assert user[0] == user_id
 	assert user[1:4] == ("John Smith", "john@example.com", "hashed-password")
 	assert meal_id == 1
-	assert queries.get_meal_info(user_id)[0][1:6] == (
+	assert meals[0][1:6] == (
 		"Chicken bowl",
 		390.0,
 		30.0,
 		45.0,
 		10.0,
 	)
-	assert queries.calculate_calories(user_id, date.today().isoformat()) == 390.0
+	assert queries.calculate_calories(user_id, meals[0][6][:10]) == 390.0
 
 
 # Verify workout history, personal records, and milestone progress.

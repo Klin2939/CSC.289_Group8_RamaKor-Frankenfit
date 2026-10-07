@@ -8,6 +8,15 @@ from frontend import main as frontend_main
 pytestmark = pytest.mark.ui
 
 
+@pytest.fixture(autouse=True)
+def mock_meal_api(monkeypatch):
+    monkeypatch.setattr(
+        frontend_main.Meal_Model,
+        "Get_Meals",
+        lambda user_id: (True, []),
+    )
+
+
 def descendants(widget):
     for child in widget.winfo_children():
         yield child
