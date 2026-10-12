@@ -11,13 +11,13 @@ class Workout_Model():
         self.reps = reps
 
 
-    def get_mealinfo(self):
+    def get_workoutinfo(self):
         return {
             "user_id": self.user_id,
-            "meal_name": self.meal_name,
-            "protein": self.protein,
-            "carbs": self.carbs,
-            "fat": self.fat
+            "workout_name": self.workout_name,
+            "weight": self.weight,
+            "sets": self.sets,
+            "reps": self.reps
         }
 
     def _post(self, endpoint, meal_data, success_status):

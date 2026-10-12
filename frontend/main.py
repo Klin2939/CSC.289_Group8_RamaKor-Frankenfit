@@ -752,6 +752,7 @@ class WorkoutPage(tk.Frame):
         # Store the icons as instance variables to prevent them from being garbage collected
         self.home_icon = tk.PhotoImage(file="frontend/assets/home.png")
         self.logout_icon = tk.PhotoImage(file="frontend/assets/logout.png")
+        self.refresh_icon = tk.PhotoImage(file="frontend/assets/refresh.png")
 
         # Function to add a workout
         def add_workout():
@@ -864,7 +865,7 @@ class WorkoutPage(tk.Frame):
 
         Workoutcard.pack(pady=10)
         
-        tk.Button(Workoutcard, text="Add Workout", image=self.add_workout_icon, compound="left", command=add_workout).pack(pady=5)
+        tk.Button(Workoutcard, text="Add Workout", compound="left", command=add_workout).pack(pady=5)
         
         listbox = tk.Listbox(Workoutcard, width=50, height=8)
         listbox.pack(pady=(8, 5))
