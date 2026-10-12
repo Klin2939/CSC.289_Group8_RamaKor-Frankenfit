@@ -7,7 +7,10 @@ from database.queries import (
     get_user_by_email,
     add_meal,
     get_meal_info,
-    calculate_calories
+    calculate_calories,
+    get_exercise_options,
+    add_workout_log,
+    get_exercise_history
 )
 
 app = Flask(__name__)
@@ -171,6 +174,90 @@ def get_meals(user_id):
         })
 
     return jsonify(meal_objects), 200
+
+@app.get("/exercises")
+def get_exercises():
+    exercises = get_exercise_options()
+
+    exercise_objects = []
+
+    for exercise in exercises:
+        exercise_objects.append({
+            "exercise_id": exercise[0],
+            "exercise_name": exercise[1]
+        })
+
+    return jsonify(exercise_objects), 200
+
+@app.post("/workouts")
+def create_workout():
+    data = request.get_json(silent=True) or {}
+
+    user_id = data.get("user_id")
+    exercise_id = data.get("exercise_id")
+    weight = data.get("weight")
+    reps = data.get("reps")
+    workout_date = data.get("workout_date")
+
+    fields = {
+        "user_id": user_id,
+        "exercise_id": exercise_id,
+        "weight": weight,
+        "reps": reps,
+        "workout_date": workout_date
+    }
+
+    missing = [field for field, value in fields.items() if value is None]
+
+    if missing:
+        return jsonify({"error": "Missing required fields", "missing": missing}), 400
+
+    if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
+        return jsonify({
+            "error": "user_id must be a positive integer"
+        }), 400
+
+    if not isinstance(exercise_id, int) or isinstance(exercise_id, bool) or exercise_id <= 0:
+        return jsonify({
+        "error": "exercise_id must be a positive integer"
+    }), 400
+
+    if (not isinstance(weight, (int, float)) or isinstance(weight, bool) or weight <= 0):
+        return jsonify({
+            "error": "weight must be a positive number"
+        }), 400
+
+    if (not isinstance(reps, int) or isinstance(reps, bool) or reps <= 0):
+        return jsonify({
+            "error": "reps must be a positive integer"
+        }), 400
+
+    try:
+        workout_log_id = add_workout_log(user_id, exercise_id, weight, reps, workout_date)
+    except sqlite3.IntegrityError:
+        return jsonify({
+            "error": "User ID or Exercise ID not found. Please ensure the IDs are valid."
+        }), 404
+
+    return jsonify({
+        "message": "Workout created successfully",
+        "workout_log_id": workout_log_id
+    }), 201
+
+@app.get("/workouts/<int:user_id>/exercises/<int:exercise_id>")
+def get_workout_history(user_id, exercise_id):
+    history = get_exercise_history(user_id, exercise_id)
+
+    workout_objects = []
+
+    for workout in history:
+        workout_objects.append({
+            "weight": workout[0],
+            "reps": workout[1],
+            "workout_date": workout[2]
+        })
+
+    return jsonify(workout_objects), 200
 
 if __name__ == "__main__":
     app.run(debug=True)
