@@ -3,6 +3,7 @@ from tkinter import messagebox
 from tkinter import ttk
 from backend.models.User import User_Model
 from backend.models.Meal import Meal_Model
+from backend.models.Workout import Workout_Model
 
 # Create the main window
 class MainApplication(tk.Tk):
@@ -752,6 +753,58 @@ class WorkoutPage(tk.Frame):
         self.home_icon = tk.PhotoImage(file="frontend/assets/home.png")
         self.logout_icon = tk.PhotoImage(file="frontend/assets/logout.png")
 
+        # Function to add a workout
+        def add_workout():
+            workout_name = WorkoutName_entry.get().strip()
+            weight = Weight_entry.get().strip()
+            sets = Sets_entry.get().strip()
+            reps = Reps_entry.get().strip()
+
+            if not workout_name or not weight or not sets or not reps:
+                messagebox.showwarning(
+                    "Missing Info",
+                    "Please fill in all required fields."
+                )
+                return
+
+            try:
+                carbs = float(carbs)
+                protein = float(protein)
+                fat = float(fat)
+            except ValueError:
+                messagebox.showerror(
+                    "Invalid Input",
+                    "Carbs, Protein, and Fat must be numeric values."
+                )
+                return
+
+            user_id = controller.current_user["user_id"]
+            meal = Meal_Model(user_id=user_id, meal_name=meal_name, protein=protein, carbs=carbs, fat=fat)
+            success, message = meal.Save_Meal()
+
+            if success:
+                WorkoutName_entry.delete(0, tk.END)
+                Weight_entry.delete(0, tk.END)
+                Sets_entry.delete(0, tk.END)
+                Reps_entry.delete(0, tk.END)
+                messagebox.showinfo("Workout Added", "Workout added successfully.")
+                load_workouts()
+            else:
+                messagebox.showerror("Error", message)
+
+        # Function to load workouts from the server and display them in the listbox
+        def load_workouts():
+            user_id = controller.current_user["user_id"]
+            success, data = Workout_Model.Get_Workouts(user_id=user_id)
+
+            if success:
+                listbox.delete(0, tk.END)
+                for workout in data:
+                    workout_info = f"{workout['workout_name']} - Weight: {workout['weight']}, Sets: {workout['sets']}, Reps: {workout['reps']}"
+                    listbox.insert(tk.END, workout_info)
+            else:
+                messagebox.showerror("Error", data)
+
         # Create the header with a logout button
         header = tk.Frame(self)
         header.pack(side="top", fill="x")
@@ -765,12 +818,60 @@ class WorkoutPage(tk.Frame):
         home_button.pack(side="left", pady=10, padx=10)
 
         # Create the main content area with a welcome message and info cards
-        meal_label = ttk.Label(self, text="Meal Planner")
-        meal_label.pack(pady=10)
+        workout_label = ttk.Label(self, text="Workout Planner")
+        workout_label.pack(pady=10)
 
-        # Placeholder for meal planner content
-        placeholder_label = ttk.Label(self, text="This feature is under development.")
-        placeholder_label.pack(pady=20)
+        # Create the main content area with a welcome message and info cards
+        Workout_form = ttk.Label(self, text="Workout Planner", font=("Lucida Console", 20, "bold"))
+        Workout_form.pack(pady=5)
+
+        Workoutcard = tk.Frame(self, bd=2, relief="groove", padx=10, pady=10)
+        
+        WorkoutName_label = tk.Label(Workoutcard, text="Workout Name:", font=("Arial", 12, "underline"))
+        WorkoutName_label.pack(pady=(5,1)) 
+        WorkoutName_entry = tk.Entry(Workoutcard, width=30)
+        WorkoutName_entry.pack(pady=(0, 6))
+
+        Weight_label = tk.Label(Workoutcard, text="Weight (lbs):", font=("Arial", 12, "underline"))
+        Weight_label.pack(pady=(5, 1))
+        Weight_frame = tk.Frame(Workoutcard)
+        Weight_frame.pack(pady=(0, 6))
+        Weight_var = tk.StringVar(value="0.0")
+        Weight_entry = tk.Spinbox(Weight_frame, from_=0, to=1000, increment=0.5, width=6, textvariable=Weight_var, justify="right")
+        Weight_entry.pack(side="left")
+        Weight_unit = tk.Label(Weight_frame, text="lbs", font=("Arial", 10, "bold"))
+        Weight_unit.pack(side="left", padx=(1, 0))
+
+        Reps_label = tk.Label(Workoutcard, text="Reps:", font=("Arial", 12, "underline"))
+        Reps_label.pack(pady=(5, 1))
+        Reps_frame = tk.Frame(Workoutcard)
+        Reps_frame.pack(pady=(0, 6))
+        Reps_var = tk.StringVar(value="0")
+        Reps_entry = tk.Spinbox(Reps_frame, from_=0, to=1000, increment=1, width=6, textvariable=Reps_var, justify="right")
+        Reps_entry.pack(side="left")
+        Reps_unit = tk.Label(Reps_frame, text="reps", font=("Arial", 10, "bold"))
+        Reps_unit.pack(side="left", padx=(1, 0))
+
+        Sets_label = tk.Label(Workoutcard, text="Sets:", font=("Arial", 12, "underline"))
+        Sets_label.pack(pady=(5, 1))
+        Sets_frame = tk.Frame(Workoutcard)
+        Sets_frame.pack(pady=(0, 10))
+        Sets_var = tk.StringVar(value="0")
+        Sets_entry = tk.Spinbox(Sets_frame, from_=0, to=1000, increment=1, width=6, textvariable=Sets_var, justify="right")
+        Sets_entry.pack(side="left")
+        Sets_unit = tk.Label(Sets_frame, text="sets", font=("Arial", 10, "bold"))
+        Sets_unit.pack(side="left", padx=(1, 0))
+
+        Workoutcard.pack(pady=10)
+        
+        tk.Button(Workoutcard, text="Add Workout", image=self.add_workout_icon, compound="left", command=add_workout).pack(pady=5)
+        
+        listbox = tk.Listbox(Workoutcard, width=50, height=8)
+        listbox.pack(pady=(8, 5))
+        
+        tk.Button(Workoutcard, text="   Refresh", image=self.refresh_icon, compound="left", command=load_workouts).pack(pady=5)
+
+        self.on_show = load_workouts
 
 class HomePage(tk.Frame):
     def __init__(self, parent, controller):
