@@ -61,7 +61,7 @@ jobs:
           steps.filter.outputs.unit == 'true' ||
           (github.event_name == 'workflow_dispatch' &&
           (inputs.test_suite == 'all' || inputs.test_suite == 'unit'))
-        run: python -m pytest -m unit
+        run: pytest -m unit
 
       - name: Skip unit tests
         if: >-
@@ -112,7 +112,7 @@ jobs:
           steps.filter.outputs.e2e == 'true' ||
           (github.event_name == 'workflow_dispatch' &&
           (inputs.test_suite == 'all' || inputs.test_suite == 'e2e'))
-        run: python -m pytest -m e2e
+        run: pytest -m e2e
 
       - name: Skip E2E tests
         if: >-
@@ -124,6 +124,7 @@ jobs:
   ui-tests:
     name: UI test
     runs-on: windows-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -163,7 +164,7 @@ jobs:
           steps.filter.outputs.ui == 'true' ||
           (github.event_name == 'workflow_dispatch' &&
           (inputs.test_suite == 'all' || inputs.test_suite == 'ui'))
-        run: python -m pytest -m ui
+        run: pytest -m ui
 
       - name: Skip UI tests
         if: >-

@@ -15,6 +15,11 @@ def mock_meal_api(monkeypatch):
         "Get_Meals",
         lambda user_id: (True, []),
     )
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Get_Workouts",
+        lambda user_id: (True, []),
+    )
 
 
 def descendants(widget):
@@ -236,8 +241,8 @@ def test_homepage_redirects_to_login_without_user(app):
     assert app.current_user is None
 
 
-# Verify the homepage opens the Meal Planner placeholder through Workout Planner.
-def test_homepage_workout_card_opens_meal_planner(app):
+# Verify the homepage opens the Workout Planner and its filter controls.
+def test_homepage_workout_card_opens_workout_planner(app):
     app.current_user = {
         "user_id": 7,
         "name": "Test User",
@@ -256,12 +261,12 @@ def test_homepage_workout_card_opens_meal_planner(app):
     assert find_widget(
         app.frames["WorkoutPage"],
         frontend_main.ttk.Label,
-        "Meal Planner",
+        "Workout Planner",
     )
     assert find_widget(
         app.frames["WorkoutPage"],
-        frontend_main.ttk.Label,
-        "This feature is under development.",
+        frontend_main.ttk.Button,
+        "Filter Workouts",
     )
 
     find_widget(

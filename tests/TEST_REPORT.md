@@ -73,7 +73,7 @@ The e2e tests start a temporary Flask server and use an isolated SQLite database
 - Calorie Tracker meal submission using macro spinboxes
 - Meal filtering by name and macro range, including invalid range rejection
 - Home redirects to Login when no user is signed in
-- Workout Planner opens the Meal Planner placeholder and returns Home
+- Workout Planner navigation, filter controls, and return to Home
 
 The UI suite is in `tests/ui/` and runs separately from API E2E tests. It
 requires a graphical desktop and has its own Windows GitHub Actions job.
