@@ -118,19 +118,29 @@ def get_exercise_options():
 # Record a workout and return the generated workout log ID.
 def add_workout_log(user_id, exercise_id, weight, reps, workout_date):
     connection = get_connection()
-    cursor = connection.execute(
-        """
-        INSERT INTO workout_log
-        (user_id, exercise_id, weight, reps, workout_date)
-        VALUES (?, ?, ?, ?, ?)
-        """,
-        (user_id, exercise_id, weight, reps, workout_date)
-    )
-    connection.commit()
-    workout_log_id = cursor.lastrowid
-    connection.close()
 
-    return workout_log_id
+    try:
+        cursor = connection.execute(
+            """
+            INSERT INTO workout_log
+            (user_id, exercise_id, weight, reps, workout_date)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (user_id, exercise_id, weight, reps, workout_date)
+        )
+
+        connection.commit()
+        workout_log_id = cursor.lastrowid
+        return workout_log_id
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()  # Ensure the connection is closed even if an error occurs.
+
+    
 
 # Return a user's workout history for one exercise.
 def get_exercise_history(user_id, exercise_id):
