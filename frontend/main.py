@@ -874,6 +874,108 @@ class WorkoutPage(tk.Frame):
 
         self.on_show = load_workouts
 
+        # Checks whether a workout matches the name and reps/sets limits
+        def workout_matches_filter(workout, name, ranges):
+            if name.strip().casefold() not in str(workout.get("workout_name", "")).casefold():
+                return False
+            for field, (minimum, maximum) in ranges.items():
+                if minimum is None and maximum is None:
+                    continue
+                try:
+                    amount = int(str(workout[field]).strip())
+                except (KeyError, TypeError, ValueError):
+                    return False
+                if not 0 <= amount < float("inf"):
+                    return False
+                if minimum is not None and amount < minimum:
+                    return False
+                if maximum is not None and amount > maximum:
+                    return False
+            return True
+        
+        # Opens the filter window for the signed-in user
+        def open_workout_filter():
+            user = controller.current_user
+            if user is None:
+                messagebox.showwarning("Login Required", "Please log in first.")
+                return
+
+            dialog = tk.Toplevel(self)
+            dialog.title("Filter Workouts")
+            dialog.transient(self.winfo_toplevel())
+            dialog.resizable(False, False)
+            dialog.grab_set()
+            panel = ttk.Frame(dialog, padding=16)
+            panel.pack(fill="both", expand=True)
+            ttk.Label(panel, text="Workout name contains:").grid(row=0, column=0, sticky="w")
+            name_entry = ttk.Entry(panel, width=25)
+            name_entry.grid(row=0, column=1, columnspan=2, sticky="ew", pady=6)
+            ttk.Label(panel, text="Minimum").grid(row=1, column=1)
+            ttk.Label(panel, text="Maximum").grid(row=1, column=2)
+            limits = {}
+            for row, field in enumerate(("reps", "sets"), start=2):
+                ttk.Label(panel, text=field.title()).grid(row=row, column=0, sticky="w")
+                minimum = ttk.Entry(panel, width=12)
+                maximum = ttk.Entry(panel, width=12)
+                minimum.grid(row=row, column=1, padx=4, pady=4)
+                maximum.grid(row=row, column=2, padx=4, pady=4)
+                limits[field] = (minimum, maximum)
+            ttk.Label(panel, text="Leave fields blank for no limit. All filters apply together.").grid(row=4, column=0, columnspan=3, pady=8)
+
+            def apply_filter(show_all=False):
+                ranges = {}
+                # Validates whole-number limits
+                # Blank fields mean no restriction
+                if not show_all:
+                    try:
+                        for field, entries in limits.items():
+                            bounds = []
+                            for entry in entries:
+                                value = entry.get().strip()
+                                if not value:
+                                    bounds.append(None)
+                                    continue
+                                number = int(value)
+                                if not 0 <= number < float("inf"):
+                                    raise ValueError("Limits must be finite, nonnegative numbers.")
+                                bounds.append(number)
+                            minimum, maximum = bounds
+                            if minimum is not None and maximum is not None and minimum > maximum:
+                                raise ValueError(f"{field.title()}: minimum cannot exceed maximum.")
+                            ranges[field] = (minimum, maximum)
+                    except ValueError as error:
+                        messagebox.showwarning("Invalid Filter", f"Enter whole-number limits or leave them blank.\n{error}", parent=dialog)
+                        return
+
+                # Requests the current user's workouts
+                success, data = Workout_Model.Get_Workouts(user_id=user["user_id"])
+                if not success:
+                    messagebox.showerror("Error", data, parent=dialog)
+                    return
+                # Display matching workouts without changing the saved workouts/records
+                name = "" if show_all else name_entry.get()
+                matches = [workout for workout in data if workout_matches_filter(workout, name, ranges)]
+                listbox.delete(0, tk.END)
+                for workout in matches:
+                    workout_info = f"{workout['workout_name']} - Weight: {workout['weight']}, Sets: {workout['sets']}, Reps: {workout['reps']}"
+                    listbox.insert(tk.END, workout_info)
+                messagebox.showinfo("Workout Filter", f"Showing {len(matches)} of {len(data)} workouts.", parent=dialog)
+                dialog.destroy()
+
+            # Keyboard shortcuts
+            buttons = ttk.Frame(panel)
+            buttons.grid(row=5, column=0, columnspan=3, pady=6)
+            ttk.Button(buttons, text="Apply Filter", command=apply_filter).pack(side="left", padx=4)
+            ttk.Button(buttons, text="Show All Workouts", command=lambda: apply_filter(True)).pack(side="left", padx=4)
+            ttk.Button(buttons, text="Cancel", command=dialog.destroy).pack(side="left", padx=4)
+            dialog.bind("<Return>", lambda event: apply_filter())
+            dialog.bind("<Escape>", lambda event: dialog.destroy())
+            name_entry.focus_set()
+
+        # Button to open the filter window
+        ttk.Button(header, text="Filter Workouts", command=open_workout_filter).pack(side="left", pady=10, padx=10)
+
+
 class HomePage(tk.Frame):
     def __init__(self, parent, controller):
         super().__init__(parent)
