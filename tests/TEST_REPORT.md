@@ -7,10 +7,10 @@
 
 | Test group | Location | Result |
 |---|---|---:|
-| Unit tests | `tests/unit/` | 7 passed |
+| Unit tests | `tests/unit/` | 14 passed |
 | E2E tests | `tests/e2e/` | 12 passed |
-| UI tests | `tests/ui/` | 10 passed |
-| **Total** |  | **29 passed** |
+| UI tests | `tests/ui/` | 15 passed |
+| **Total** |  | **41 passed** |
 
 ## How To Run
 
