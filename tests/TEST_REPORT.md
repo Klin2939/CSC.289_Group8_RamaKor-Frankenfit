@@ -45,6 +45,7 @@ The UI suite runs on a Windows runner.
 - Exercise and workout history
 - Personal records and milestone progress
 - Database constraints and cascade deletion
+- Workout model payloads, save/retrieval responses, and request failures
 
 ### End-to-end tests
 
@@ -73,7 +74,9 @@ The e2e tests start a temporary Flask server and use an isolated SQLite database
 - Calorie Tracker meal submission using macro spinboxes
 - Meal filtering by name and macro range, including invalid range rejection
 - Home redirects to Login when no user is signed in
-- Workout Planner navigation, filter controls, and return to Home
+- Workout Planner navigation and return to Home
+- Workout filtering by name and inclusive reps/sets limits
+- Show All Workouts behavior, invalid-range validation, and API failure handling
 
 The UI suite is in `tests/ui/` and runs separately from API E2E tests. It
 requires a graphical desktop and has its own Windows GitHub Actions job.
@@ -85,4 +88,9 @@ Manual API, Postman, and Tkinter frontend instructions are documented in
 
 ## Future Testing
 
-- Add coverage for workout page functions and graphical developments such as graphs/charts.
+- Revisit API integration tests for PR #23's exercise list, workout creation
+  validation, foreign-key errors, and per-exercise history later. Routes
+  are not present on this branch, and PR #23's API contract differs from the
+  Workout Model introduced in PR #21. Reconcile the contracts before adding a
+  frontend-to-API workout test.
+- Add coverage for graphical developments such as workout graphs and charts.
