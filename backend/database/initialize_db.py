@@ -11,6 +11,16 @@ def initialize_database():
     with open(schema_path, "r") as file:
         schema = file.read()
 
-    connection.executescript(schema)
-    connection.commit()
-    connection.close()
+    try:
+        connection.executescript(schema)
+        workout_log_columns = {
+            row[1]
+            for row in connection.execute("PRAGMA table_info(workout_log)")
+        }
+        if "workout_type" not in workout_log_columns:
+            connection.execute(
+                "ALTER TABLE workout_log ADD COLUMN workout_type TEXT"
+            )
+        connection.commit()
+    finally:
+        connection.close()
