@@ -532,6 +532,7 @@ class CaloriePage(tk.Frame):
         self.logout_icon = tk.PhotoImage(file="frontend/assets/logout.png")
         self.add_meal_icon = tk.PhotoImage(file="frontend/assets/add_meal.png")
         self.refresh_icon = tk.PhotoImage(file="frontend/assets/refresh.png")
+        self.filter_icon = tk.PhotoImage(file="frontend/assets/filter.png")
 
         # Function to add a meal
         def add_meal():
@@ -742,7 +743,7 @@ class CaloriePage(tk.Frame):
             dialog.bind("<Escape>", lambda event: dialog.destroy())
             name_entry.focus_set()
 
-        ttk.Button(header, text="Filter Meals", command=meal_filter_open).pack(side="left", pady=10, padx=10)
+        ttk.Button(header, text="Filter Meals", image=self.filter_icon, compound="left", command=meal_filter_open).pack(side="left", pady=10, padx=10)
 
 class WorkoutPage(tk.Frame):
     def __init__(self, parent, controller):
