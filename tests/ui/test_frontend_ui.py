@@ -55,6 +55,16 @@ def widgets_of_type(widget, widget_type):
     ]
 
 
+def open_workout_filter(app):
+    find_widget(
+        app.frames["WorkoutPage"],
+        frontend_main.ttk.Button,
+        "Filter Workouts",
+    ).invoke()
+    app.update()
+    return widgets_of_type(app, tk.Toplevel)[0]
+
+
 @pytest.fixture(scope="module")
 def app():
     try:
@@ -275,6 +285,179 @@ def test_homepage_workout_card_opens_workout_planner(app):
         "Home",
     ).invoke()
     assert app.current_page == "HomePage"
+
+
+# Verify workout filters combine case-insensitive name search and inclusive ranges.
+def test_workout_filter_combines_name_reps_and_sets(app, monkeypatch):
+    workouts = [
+        {
+            "workout_name": "Bench Press",
+            "weight": 100,
+            "sets": 3,
+            "reps": 8,
+        },
+        {
+            "workout_name": "Bench Press",
+            "weight": 110,
+            "sets": 4,
+            "reps": 8,
+        },
+        {
+            "workout_name": "Squat",
+            "weight": 150,
+            "sets": 3,
+            "reps": 10,
+        },
+    ]
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Get_Workouts",
+        lambda user_id: (True, workouts),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showinfo",
+        lambda *args, **kwargs: None,
+    )
+    app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    app.show_frame("WorkoutPage")
+    app.update()
+
+    dialog = open_workout_filter(app)
+    filter_entries = widgets_of_type(dialog, frontend_main.ttk.Entry)
+    for entry, value in zip(filter_entries, ("bench", "8", "8", "2", "3")):
+        entry.insert(0, value)
+
+    find_widget(dialog, frontend_main.ttk.Button, "Apply Filter").invoke()
+
+    workout_list = widgets_of_type(
+        app.frames["WorkoutPage"],
+        tk.Listbox,
+    )[0]
+    assert workout_list.size() == 1
+    assert workout_list.get(0) == (
+        "Bench Press - Weight: 100, Sets: 3, Reps: 8"
+    )
+    assert not dialog.winfo_exists()
+
+
+# Verify Show All Workouts ignores entered filters and reloads the full list.
+def test_workout_filter_show_all_ignores_limits(app, monkeypatch):
+    workouts = [
+        {
+            "workout_name": "Bench Press",
+            "weight": 100,
+            "sets": 3,
+            "reps": 8,
+        },
+        {
+            "workout_name": "Squat",
+            "weight": 150,
+            "sets": 4,
+            "reps": 10,
+        },
+    ]
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Get_Workouts",
+        lambda user_id: (True, workouts),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showinfo",
+        lambda *args, **kwargs: None,
+    )
+    app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    app.show_frame("WorkoutPage")
+    app.update()
+
+    dialog = open_workout_filter(app)
+    filter_entries = widgets_of_type(dialog, frontend_main.ttk.Entry)
+    for entry, value in zip(filter_entries, ("does not match", "invalid", "", "", "")):
+        entry.insert(0, value)
+
+    find_widget(
+        dialog,
+        frontend_main.ttk.Button,
+        "Show All Workouts",
+    ).invoke()
+
+    workout_list = widgets_of_type(
+        app.frames["WorkoutPage"],
+        tk.Listbox,
+    )[0]
+    assert workout_list.size() == 2
+    assert workout_list.get(0).startswith("Bench Press")
+    assert workout_list.get(1).startswith("Squat")
+    assert not dialog.winfo_exists()
+
+
+# Verify invalid workout ranges keep the dialog open and report a warning.
+@pytest.mark.parametrize(("minimum", "maximum"), [("9", "4"), ("2.5", "")])
+def test_workout_filter_rejects_invalid_limits(app, monkeypatch, minimum, maximum):
+    warnings = []
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showwarning",
+        lambda *args, **kwargs: warnings.append(args),
+    )
+    app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    app.show_frame("WorkoutPage")
+    app.update()
+
+    dialog = open_workout_filter(app)
+    filter_entries = widgets_of_type(dialog, frontend_main.ttk.Entry)
+    filter_entries[1].insert(0, minimum)
+    filter_entries[2].insert(0, maximum)
+
+    find_widget(dialog, frontend_main.ttk.Button, "Apply Filter").invoke()
+
+    assert warnings
+    assert warnings[0][0] == "Invalid Filter"
+    assert dialog.winfo_exists()
+    dialog.destroy()
+
+
+# Verify workout API errors are shown without closing the filter dialog.
+def test_workout_filter_keeps_dialog_open_when_loading_fails(app, monkeypatch):
+    errors = []
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Get_Workouts",
+        lambda user_id: (False, "Workout service unavailable"),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showerror",
+        lambda *args, **kwargs: errors.append(args),
+    )
+    app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    app.show_frame("WorkoutPage")
+    app.update()
+    dialog = open_workout_filter(app)
+
+    find_widget(dialog, frontend_main.ttk.Button, "Apply Filter").invoke()
+
+    assert errors
+    assert errors[0][0] == "Error"
+    assert dialog.winfo_exists()
+    dialog.destroy()
 
 
 # Verify Calorie Tracker filters meals by name and macro range.
