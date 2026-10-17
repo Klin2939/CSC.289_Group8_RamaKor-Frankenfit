@@ -32,3 +32,51 @@ def test_initialize_database_creates_schema(tmp_path, monkeypatch):
     connection.close()
 
     assert {"users", "meal_log", "exercise", "workout_log", "milestones"} <= tables
+    with sqlite3.connect("frankenfit.db") as connection:
+        workout_log_columns = {
+            row[1]
+            for row in connection.execute("PRAGMA table_info(workout_log)")
+        }
+    assert "workout_type" in workout_log_columns
+
+
+# Verify initialization adds the workout type to existing databases without
+# removing prior workout records, and remains safe to run more than once.
+def test_initialize_database_migrates_existing_workout_log(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    database_path = tmp_path / "frankenfit.db"
+    with sqlite3.connect(database_path) as connection:
+        connection.executescript(
+            """
+            CREATE TABLE users (user_id INTEGER PRIMARY KEY);
+            CREATE TABLE exercise (exercise_id INTEGER PRIMARY KEY);
+            CREATE TABLE workout_log (
+                workout_id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                exercise_id INTEGER NOT NULL,
+                weight REAL NOT NULL,
+                reps INTEGER NOT NULL,
+                workout_date DATE NOT NULL
+            );
+            INSERT INTO users VALUES (1);
+            INSERT INTO exercise VALUES (1);
+            INSERT INTO workout_log
+                (workout_id, user_id, exercise_id, weight, reps, workout_date)
+            VALUES (1, 1, 1, 100, 8, '2026-10-01');
+            """
+        )
+
+    initialize_database()
+    initialize_database()
+
+    with sqlite3.connect(database_path) as connection:
+        columns = [
+            row[1]
+            for row in connection.execute("PRAGMA table_info(workout_log)")
+        ]
+        workout = connection.execute(
+            "SELECT workout_id, workout_type FROM workout_log"
+        ).fetchone()
+
+    assert columns.count("workout_type") == 1
+    assert workout == (1, None)

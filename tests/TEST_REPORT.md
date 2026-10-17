@@ -7,10 +7,10 @@
 
 | Test group | Location | Result |
 |---|---|---:|
-| Unit tests | `tests/unit/` | 14 passed |
+| Unit tests | `tests/unit/` | 15 passed |
 | E2E tests | `tests/e2e/` | 12 passed |
 | UI tests | `tests/ui/` | 15 passed |
-| **Total** |  | **41 passed** |
+| **Total** |  | **42 passed** |
 
 ## How To Run
 
@@ -45,6 +45,7 @@ The UI suite runs on a Windows runner.
 - Exercise and workout history
 - Personal records and milestone progress
 - Database constraints and cascade deletion
+- Workout type column creation and migration of existing workout logs
 - Workout model payloads, save/retrieval responses, and request failures
 
 ### End-to-end tests

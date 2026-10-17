@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS workout_log(
     workout_id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
     exercise_id INTEGER NOT NULL,
+    workout_type TEXT,
     weight REAL NOT NULL CHECK(weight > 0),
     reps INTEGER NOT NULL CHECK(reps > 0),
     workout_date DATE NOT NULL,

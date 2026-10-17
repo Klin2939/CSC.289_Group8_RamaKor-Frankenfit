@@ -127,7 +127,9 @@ workout_id = queries.add_workout_log(3, 2, 135, 8, "2026-09-13")
 ```
 
 The referenced user and exercise must exist. The database rejects zero or
-negative weight and reps.
+negative weight and reps. Workout logs also support an optional `workout_type`
+text value; existing logs have no type (`NULL`) unless one is provided. The
+query function and API will need to be updated to read or write this field.
 
 ### `get_exercise_history(user_id, exercise_id)`
 
