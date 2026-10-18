@@ -21,6 +21,7 @@ def test_initialize_database_creates_schema(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
     initialize_database()
+    initialize_database()
 
     connection = sqlite3.connect("frankenfit.db")
     tables = {
@@ -37,7 +38,37 @@ def test_initialize_database_creates_schema(tmp_path, monkeypatch):
             row[1]
             for row in connection.execute("PRAGMA table_info(workout_log)")
         }
+        exercises = connection.execute(
+            "SELECT exercise_id, exercise_name FROM exercise ORDER BY exercise_name"
+        ).fetchall()
     assert "workout_type" in workout_log_columns
+    assert len(exercises) == 20
+    assert all(exercise_id > 0 for exercise_id, _ in exercises)
+    exercise_names = {exercise_name for _, exercise_name in exercises}
+    assert {
+        "Barbell Bench Press",
+        "Barbell Row",
+        "Barbell Squat",
+        "Bicep Curl",
+        "Deadlift",
+        "Dumbbell Bench Press",
+        "Dumbbell Lateral Raise",
+        "Dumbbell Row",
+        "Dumbbell Shoulder Press",
+        "Overhead Press",
+    } <= exercise_names
+    assert {
+        "Bodyweight Squat",
+        "Burpee",
+        "Chin-Up",
+        "Dip",
+        "Glute Bridge",
+        "Hanging Leg Raise",
+        "Lunge",
+        "Plank",
+        "Pull-Up",
+        "Push-Up",
+    } <= exercise_names
 
 
 # Verify initialization adds the workout type to existing databases without
@@ -49,7 +80,10 @@ def test_initialize_database_migrates_existing_workout_log(tmp_path, monkeypatch
         connection.executescript(
             """
             CREATE TABLE users (user_id INTEGER PRIMARY KEY);
-            CREATE TABLE exercise (exercise_id INTEGER PRIMARY KEY);
+            CREATE TABLE exercise (
+                exercise_id INTEGER PRIMARY KEY,
+                exercise_name TEXT NOT NULL UNIQUE
+            );
             CREATE TABLE workout_log (
                 workout_id INTEGER PRIMARY KEY,
                 user_id INTEGER NOT NULL,
@@ -59,7 +93,7 @@ def test_initialize_database_migrates_existing_workout_log(tmp_path, monkeypatch
                 workout_date DATE NOT NULL
             );
             INSERT INTO users VALUES (1);
-            INSERT INTO exercise VALUES (1);
+            INSERT INTO exercise VALUES (1, 'Bench Press');
             INSERT INTO workout_log
                 (workout_id, user_id, exercise_id, weight, reps, workout_date)
             VALUES (1, 1, 1, 100, 8, '2026-10-01');

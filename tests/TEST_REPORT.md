@@ -43,6 +43,7 @@ The UI suite runs on a Windows runner.
 - User creation and lookup
 - Meal storage and calorie calculations
 - Exercise and workout history
+- Seeded free-weight and calisthenics exercise options, including duplicate-free reinitialization
 - Personal records and milestone progress
 - Database constraints and cascade deletion
 - Workout type column creation and migration of existing workout logs
