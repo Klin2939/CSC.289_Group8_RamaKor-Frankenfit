@@ -3,28 +3,29 @@ import requests
 BASE_URL = "http://localhost:5000"
 
 class Workout_Model():
-    def __init__(self, user_id="", workout_name="", weight=0, sets=0, reps=0):
+    def __init__(self, user_id="", exercise="", weight=0, reps=0, date=""):
         self.user_id = user_id
-        self.workout_name = workout_name
+        self.exercise = exercise
         self.weight = weight
-        self.sets = sets
         self.reps = reps
+        self.workout_date = date
 
 
     def get_workoutinfo(self):
         return {
             "user_id": self.user_id,
-            "workout_name": self.workout_name,
+            "exercise": self.exercise,
             "weight": self.weight,
             "sets": self.sets,
-            "reps": self.reps
+            "reps": self.reps,
+            "workout_date": self.workout_date
         }
 
-    def _post(self, endpoint, meal_data, success_status):
+    def _post(self, endpoint, workout_data, success_status):
             try:
                 response = requests.post(
                     f"{BASE_URL}{endpoint}",
-                    json=meal_data,
+                    json=workout_data,
                     timeout=10
                 )
             except requests.Timeout:

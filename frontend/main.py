@@ -1,3 +1,4 @@
+from datetime import date, datetime
 import tkinter as tk
 from tkinter import messagebox
 from tkinter import ttk
@@ -756,13 +757,13 @@ class WorkoutPage(tk.Frame):
 
         # Function to add a workout
         def add_workout():
-            workout_name = WorkoutName_entry.get().strip()
+            exercise = Exercise_entry.get().strip()
             weight = Weight_entry.get().strip()
             type = Type_entry.get().strip()
             reps = Reps_entry.get().strip()
             workout_date = Workoutdate_entry.get().strip()
 
-            if not workout_name or not weight or not type or not reps or not workout_date:
+            if not exercise or not weight or not type or not reps or not workout_date:
                 messagebox.showwarning(
                     "Missing Info",
                     "Please fill in all required fields."
@@ -771,7 +772,7 @@ class WorkoutPage(tk.Frame):
 
             try:
                 weight = float(weight)
-                reps = float(reps)
+                reps = int(reps)
             except ValueError:
                 messagebox.showerror(
                     "Invalid Input",
@@ -780,11 +781,11 @@ class WorkoutPage(tk.Frame):
                 return
 
             user_id = controller.current_user["user_id"]
-            workout = Workout_Model(user_id=user_id, workout_name=workout_name, weight=weight, type=type, reps=reps, workout_date=workout_date)
+            workout = Workout_Model(user_id=user_id, exercise=exercise, weight=weight, type=type, reps=reps, workout_date=workout_date)
             success, message = workout.Save_Workout()
 
             if success:
-                WorkoutName_entry.delete(0, tk.END)
+                Exercise_entry.delete(0, tk.END)
                 Weight_entry.delete(0, tk.END)
                 Type_entry.delete(0, tk.END)
                 Reps_entry.delete(0, tk.END)
@@ -802,10 +803,37 @@ class WorkoutPage(tk.Frame):
             if success:
                 listbox.delete(0, tk.END)
                 for workout in data:
-                    workout_info = f"{workout['workout_name']} - Weight: {workout['weight']}, Type: {workout['type']}, Reps: {workout['reps']}, Date: {workout['workout_date']}"
+                    workout_info = f"{workout['exercise']} - Weight: {workout['weight']}, Type: {workout['type']}, Reps: {workout['reps']}, Date: {workout['workout_date']}"
                     listbox.insert(tk.END, workout_info)
             else:
                 messagebox.showerror("Error", data)
+
+        # Checks a workout date and returns (date_string, None) if valid or (None, error_message)
+        def parse_workout_date(text):
+            text = text.strip()
+            if not text:
+                return None, "Please enter a workout date."
+
+            try:
+                workout_day = datetime.strptime(text, "%Y-%m-%d").date()
+            except ValueError:
+                return None, "Date must be in YYYY-MM-DD format, e.g. 2026-10-17."
+
+            if workout_day > date.today():
+                return None, "You can't log a workout in the future."
+
+            return workout_day.isoformat(), None
+
+        # Loads the exercise options from the server into the Exercise dropdown
+        def load_exercises():
+            success, data = Workout_Model.Get_Exercises()
+            if not success:
+                messagebox.showerror("Error", data)
+                return False
+
+            self.exercise_ids = {exercise["exercise_name"]: exercise["exercise_id"] for exercise in data}
+            Exercise_entry["values"] = list(self.exercise_ids)
+            return True
 
         # Create the header with a logout button
         header = tk.Frame(self)
@@ -829,17 +857,17 @@ class WorkoutPage(tk.Frame):
 
         Workoutcard = tk.Frame(self, bd=2, relief="groove", padx=10, pady=10)
         
-        WorkoutName_label = tk.Label(Workoutcard, text="Workout Name:", font=("Arial", 12, "underline"))
-        WorkoutName_label.pack(pady=(5,1)) 
-        WorkoutName_entry = tk.Entry(Workoutcard, width=30)
-        WorkoutName_entry.pack(pady=(0, 6))
+        Exercise_label = tk.Label(Workoutcard, text="Exercise:", font=("Arial", 12, "underline"))
+        Exercise_label.pack(pady=(5,1)) 
+        Exercise_entry = ttk.Combobox(Workoutcard, state="readonly", width=27)
+        Exercise_entry.pack(pady=(0, 6))
 
         Weight_label = tk.Label(Workoutcard, text="Weight (lbs):", font=("Arial", 12, "underline"))
         Weight_label.pack(pady=(5, 1))
         Weight_frame = tk.Frame(Workoutcard)
         Weight_frame.pack(pady=(0, 6))
         Weight_var = tk.StringVar(value="0.0")
-        Weight_entry = tk.Spinbox(Weight_frame, from_=0, to=1000, increment=0.5, width=6, textvariable=Weight_var, justify="right")
+        Weight_entry = tk.Spinbox(Weight_frame, from_=2.5, to=1000, increment=2.5, width=6, textvariable=Weight_var, justify="right")
         Weight_entry.pack(side="left")
         Weight_unit = tk.Label(Weight_frame, text="lbs", font=("Arial", 10, "bold"))
         Weight_unit.pack(side="left", padx=(1, 0))
@@ -849,7 +877,7 @@ class WorkoutPage(tk.Frame):
         Reps_frame = tk.Frame(Workoutcard)
         Reps_frame.pack(pady=(0, 6))
         Reps_var = tk.StringVar(value="0")
-        Reps_entry = tk.Spinbox(Reps_frame, from_=0, to=1000, increment=1, width=6, textvariable=Reps_var, justify="right")
+        Reps_entry = tk.Spinbox(Reps_frame, from_= 1, to=1000, increment=1, width=6, textvariable=Reps_var, justify="right")
         Reps_entry.pack(side="left")
         Reps_unit = tk.Label(Reps_frame, text="reps", font=("Arial", 10, "bold"))
         Reps_unit.pack(side="left", padx=(1, 0))
@@ -858,8 +886,7 @@ class WorkoutPage(tk.Frame):
         Type_label.pack(pady=(5, 1))
         Type_frame = tk.Frame(Workoutcard)
         Type_frame.pack(pady=(0, 10))
-        Type_var = tk.StringVar(value="0")
-        Type_entry = tk.Spinbox(Type_frame, from_=0, to=1000, increment=1, width=6, textvariable=Type_var, justify="right")
+        Type_entry = ttk.Combobox(Type_frame, state="readonly", values=["Chest", "Back", "Legs", "Shoulders", "Arms", "Core"], width=27)
         Type_entry.pack(side="left")
         Type_unit = tk.Label(Type_frame, text="type", font=("Arial", 10, "bold"))
         Type_unit.pack(side="left", padx=(1, 0))
@@ -868,10 +895,10 @@ class WorkoutPage(tk.Frame):
         Workoutdate_label.pack(pady=(5, 1))
         Workoutdate_frame = tk.Frame(Workoutcard)
         Workoutdate_frame.pack(pady=(0, 10))
-        Workoutdate_var = tk.StringVar(value="0")
-        Workoutdate_entry = tk.Spinbox(Workoutdate_frame, from_=0, to=1000, increment=1, width=6, textvariable=Workoutdate_var, justify="right")
+        Workoutdate_var = tk.StringVar(value=datetime.now().strftime("%Y-%m-%d"))
+        Workoutdate_entry = tk.Entry(Workoutdate_frame, width=6, textvariable=Workoutdate_var, justify="right")
         Workoutdate_entry.pack(side="left")
-        Workoutdate_unit = tk.Label(Workoutdate_frame, text="date", font=("Arial", 10, "bold"))
+        Workoutdate_unit = tk.Label(Workoutdate_frame, text="YYYY-MM-DD", font=("Arial", 10, "bold"))
         Workoutdate_unit.pack(side="left", padx=(1, 0))
 
         Workoutcard.pack(pady=10)
@@ -887,7 +914,7 @@ class WorkoutPage(tk.Frame):
 
         # Checks whether a workout matches the name and reps/sets limits
         def workout_matches_filter(workout, name, ranges):
-            if name.strip().casefold() not in str(workout.get("workout_name", "")).casefold():
+            if name.strip().casefold() not in str(workout.get("exercise", "")).casefold():
                 return False
             for field, (minimum, maximum) in ranges.items():
                 if minimum is None and maximum is None:
