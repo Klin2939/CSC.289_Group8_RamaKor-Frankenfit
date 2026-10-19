@@ -754,6 +754,8 @@ class WorkoutPage(tk.Frame):
         self.home_icon = tk.PhotoImage(file="frontend/assets/home.png")
         self.logout_icon = tk.PhotoImage(file="frontend/assets/logout.png")
         self.refresh_icon = tk.PhotoImage(file="frontend/assets/refresh.png")
+        self.filter_icon = tk.PhotoImage(file="frontend/assets/filter.png")
+        self.add_workout_icon = tk.PhotoImage(file="frontend/assets/add_workout.png")
 
         # Function to add a workout
         def add_workout():
@@ -820,10 +822,6 @@ class WorkoutPage(tk.Frame):
         home_button.pack(side="left", pady=10, padx=10)
 
         # Create the main content area with a welcome message and info cards
-        workout_label = ttk.Label(self, text="Workout Planner")
-        workout_label.pack(pady=10)
-
-        # Create the main content area with a welcome message and info cards
         Workout_form = ttk.Label(self, text="Workout Planner", font=("Lucida Console", 20, "bold"))
         Workout_form.pack(pady=5)
 
@@ -834,7 +832,7 @@ class WorkoutPage(tk.Frame):
         WorkoutName_entry = tk.Entry(Workoutcard, width=30)
         WorkoutName_entry.pack(pady=(0, 6))
 
-        Weight_label = tk.Label(Workoutcard, text="Weight (lbs):", font=("Arial", 12, "underline"))
+        Weight_label = tk.Label(Workoutcard, text="Weight:", font=("Arial", 12, "underline"))
         Weight_label.pack(pady=(5, 1))
         Weight_frame = tk.Frame(Workoutcard)
         Weight_frame.pack(pady=(0, 6))
@@ -866,7 +864,7 @@ class WorkoutPage(tk.Frame):
 
         Workoutcard.pack(pady=10)
         
-        tk.Button(Workoutcard, text="Add Workout", compound="left", command=add_workout).pack(pady=5)
+        tk.Button(Workoutcard, text="Add Workout", image=self.add_workout_icon, compound="left", command=add_workout).pack(pady=5)
         
         listbox = tk.Listbox(Workoutcard, width=50, height=8)
         listbox.pack(pady=(8, 5))
@@ -974,7 +972,7 @@ class WorkoutPage(tk.Frame):
             name_entry.focus_set()
 
         # Button to open the filter window
-        ttk.Button(header, text="Filter Workouts", command=open_workout_filter).pack(side="left", pady=10, padx=10)
+        ttk.Button(header, text="Filter Workouts", image=self.filter_icon, compound="left", command=open_workout_filter).pack(side="left", pady=10, padx=10)
 
 
 class HomePage(tk.Frame):

@@ -116,17 +116,17 @@ def get_exercise_options():
     return exercises
 
 # Record a workout and return the generated workout log ID.
-def add_workout_log(user_id, exercise_id, weight, reps, workout_date):
+def add_workout_log(user_id, exercise_id, weight, reps, workout_date, workout_type=None):
     connection = get_connection()
 
     try:
         cursor = connection.execute(
             """
             INSERT INTO workout_log
-            (user_id, exercise_id, weight, reps, workout_date)
-            VALUES (?, ?, ?, ?, ?)
+            (user_id, exercise_id, weight, reps, workout_date, workout_type)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (user_id, exercise_id, weight, reps, workout_date)
+            (user_id, exercise_id, weight, reps, workout_date, workout_type)
         )
 
         connection.commit()
@@ -140,7 +140,37 @@ def add_workout_log(user_id, exercise_id, weight, reps, workout_date):
     finally:
         connection.close()  # Ensure the connection is closed even if an error occurs.
 
-    
+# Return all workouts logged by a specific user, ordered by date, newest first.
+def get_user_workouts(user_id):
+    connection = get_connection()
+
+    try:
+        workouts = connection.execute(
+            """
+            SELECT exercise.exercise_name, workout_log.weight, workout_log.reps, workout_log.workout_date, workout_log.workout_type
+            FROM workout_log
+            JOIN exercise ON workout_log.exercise_id = exercise.exercise_id
+            WHERE workout_log.user_id = ?
+            ORDER BY workout_log.workout_date DESC
+            """,
+            (user_id,)
+        ).fetchall()
+
+        workout_objects = []
+
+        for workout in workouts:
+            workout_objects.append({
+                "workout_name": workout[0],
+                "weight": workout[1],
+                "reps": workout[2],
+                "workout_date": workout[3],
+                "workout_type": workout[4]
+            })
+
+        return workout_objects
+
+    finally:
+        connection.close()  # Ensure the connection is closed even if an error occurs.
 
 # Return a user's workout history for one exercise.
 def get_exercise_history(user_id, exercise_id):
