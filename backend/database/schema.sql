@@ -31,6 +31,28 @@ CREATE TABLE IF NOT EXISTS exercise (
     exercise_name TEXT NOT NULL UNIQUE
 );
 
+INSERT OR IGNORE INTO exercise (exercise_name) VALUES
+    ('Barbell Bench Press'),
+    ('Barbell Row'),
+    ('Barbell Squat'),
+    ('Bicep Curl'),
+    ('Deadlift'),
+    ('Dumbbell Bench Press'),
+    ('Dumbbell Lateral Raise'),
+    ('Dumbbell Row'),
+    ('Dumbbell Shoulder Press'),
+    ('Overhead Press'),
+    ('Bodyweight Squat'),
+    ('Burpee'),
+    ('Chin-Up'),
+    ('Dip'),
+    ('Glute Bridge'),
+    ('Hanging Leg Raise'),
+    ('Lunge'),
+    ('Plank'),
+    ('Pull-Up'),
+    ('Push-Up');
+
 CREATE TABLE IF NOT EXISTS workout_log(
     workout_id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,

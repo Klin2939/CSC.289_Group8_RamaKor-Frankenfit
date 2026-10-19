@@ -44,7 +44,9 @@ def test_exercise_history_pr_and_milestone_progress(database):
 	assert first_log == 1
 	assert second_log == 2
 	assert milestone_id == 1
-	assert queries.get_exercise_options() == [(exercise_id, "Bench press")]
+	exercise_options = queries.get_exercise_options()
+	assert (exercise_id, "Bench press") in exercise_options
+	assert exercise_options == sorted(exercise_options, key=lambda item: item[1])
 	assert queries.get_exercise_history(user_id, exercise_id) == [
 		(120.0, 5, "2026-09-18"),
 		(100.0, 8, "2026-09-17"),
@@ -81,7 +83,7 @@ def test_milestone_progress_is_none_without_milestone(database):
 # Verify database constraints and user deletion cascades.
 def test_constraints_and_user_cascade_are_enforced(database):
 	user_id = queries.create_user("John Smith", "john@example.com", "hash")
-	exercise_id = queries.add_exercise("Deadlift")
+	exercise_id = queries.add_exercise("Test Deadlift")
 	queries.add_meal(user_id, "Breakfast", 20, 30, 10)
 	queries.add_workout_log(user_id, exercise_id, 150, 3, "2026-09-19")
 
