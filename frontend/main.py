@@ -749,20 +749,28 @@ class WorkoutPage(tk.Frame):
     def __init__(self, parent, controller):
         super().__init__(parent)
         self.controller = controller
+        self.exercise_ids = {}  # Dictionary to map exercise names to their IDs
 
         # Store the icons as instance variables to prevent them from being garbage collected
         self.home_icon = tk.PhotoImage(file="frontend/assets/home.png")
         self.logout_icon = tk.PhotoImage(file="frontend/assets/logout.png")
         self.refresh_icon = tk.PhotoImage(file="frontend/assets/refresh.png")
 
+        # Function to load exercises and workouts when the page is shown
+        def on_show():
+            if load_exercises():
+                load_workouts()
+
         # Function to add a workout
         def add_workout():
+            # Get user input from the entry fields
             exercise = Exercise_entry.get().strip()
             weight = Weight_entry.get().strip()
             type = Type_entry.get().strip()
             reps = Reps_entry.get().strip()
             workout_date = Workoutdate_entry.get().strip()
 
+            # Validate user input
             if not exercise or not weight or not type or not reps or not workout_date:
                 messagebox.showwarning(
                     "Missing Info",
@@ -770,9 +778,14 @@ class WorkoutPage(tk.Frame):
                 )
                 return
 
+            # Validate that weight and reps are numeric
             try:
                 weight = float(weight)
                 reps = int(reps)
+                parsed_date, error_message = parse_workout_date(workout_date)
+                if error_message:
+                    messagebox.showerror("Invalid Date", error_message)
+                    return
             except ValueError:
                 messagebox.showerror(
                     "Invalid Input",
@@ -780,16 +793,22 @@ class WorkoutPage(tk.Frame):
                 )
                 return
 
+            # Create a Workout_Model instance and save the workout
+            exercise_id = self.exercise_ids.get(exercise)
+            if exercise_id is None:
+                messagebox.showerror("Invalid Exercise", "Please choose an exercise from the list.")
+                return
+            
             user_id = controller.current_user["user_id"]
-            workout = Workout_Model(user_id=user_id, exercise=exercise, weight=weight, type=type, reps=reps, workout_date=workout_date)
+            workout = Workout_Model(user_id=user_id, exercise_id=exercise_id, weight=weight, workout_type=type, reps=reps, workout_date=parsed_date)
             success, message = workout.Save_Workout()
 
             if success:
-                Exercise_entry.delete(0, tk.END)
-                Weight_entry.delete(0, tk.END)
-                Type_entry.delete(0, tk.END)
-                Reps_entry.delete(0, tk.END)
-                Workoutdate_entry.delete(0, tk.END)
+                Exercise_entry.set('')  # Clear the exercise selection
+                Weight_var.set('')  # Reset weight to default
+                Type_entry.set('')  # Clear the type selection
+                Reps_var.set('')  # Reset reps to default
+                Workoutdate_var.set(date.today().isoformat())  # Reset date to today
                 messagebox.showinfo("Workout Added", "Workout added successfully.")
                 load_workouts()
             else:
@@ -848,10 +867,6 @@ class WorkoutPage(tk.Frame):
         home_button.pack(side="left", pady=10, padx=10)
 
         # Create the main content area with a welcome message and info cards
-        workout_label = ttk.Label(self, text="Workout Planner")
-        workout_label.pack(pady=10)
-
-        # Create the main content area with a welcome message and info cards
         Workout_form = ttk.Label(self, text="Workout Planner", font=("Lucida Console", 20, "bold"))
         Workout_form.pack(pady=5)
 
@@ -906,11 +921,12 @@ class WorkoutPage(tk.Frame):
         tk.Button(Workoutcard, text="Add Workout", compound="left", command=add_workout).pack(pady=5)
         
         listbox = tk.Listbox(Workoutcard, width=50, height=8)
-        listbox.pack(pady=(8, 5))
+        listbox.pack(pady=(0, 5))
         
         tk.Button(Workoutcard, text="   Refresh", image=self.refresh_icon, compound="left", command=load_workouts).pack(pady=5)
 
-        self.on_show = load_workouts
+        # Set the on_show method to load exercises and workouts when the page is shown
+        self.on_show = on_show
 
         # Checks whether a workout matches the name and reps/sets limits
         def workout_matches_filter(workout, name, ranges):
