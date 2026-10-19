@@ -10,7 +10,8 @@ from database.queries import (
     calculate_calories,
     get_exercise_options,
     add_workout_log,
-    get_exercise_history
+    get_exercise_history,
+    get_user_workouts
 )
 
 app = Flask(__name__)
@@ -198,6 +199,7 @@ def create_workout():
     weight = data.get("weight")
     reps = data.get("reps")
     workout_date = data.get("workout_date")
+    workout_type = data.get("workout_type")  # Can be None; don't check for missing since it's optional
 
     fields = {
         "user_id": user_id,
@@ -232,8 +234,13 @@ def create_workout():
             "error": "reps must be a positive integer"
         }), 400
 
+    if workout_type is not None and not isinstance(workout_type, str):
+        return jsonify({
+            "error": "workout_type must be a string if provided"
+        }), 400
+
     try:
-        workout_log_id = add_workout_log(user_id, exercise_id, weight, reps, workout_date)
+        workout_log_id = add_workout_log(user_id, exercise_id, weight, reps, workout_date, workout_type)
     except sqlite3.IntegrityError:
         return jsonify({
             "error": "User ID or Exercise ID not found. Please ensure the IDs are valid."
@@ -243,6 +250,11 @@ def create_workout():
         "message": "Workout created successfully",
         "workout_log_id": workout_log_id
     }), 201
+
+@app.get("/workouts/<int:user_id>")
+def get_all_workouts(user_id):
+    workouts = get_user_workouts(user_id)
+    return jsonify(workouts), 200
 
 @app.get("/workouts/<int:user_id>/exercises/<int:exercise_id>")
 def get_workout_history(user_id, exercise_id):
