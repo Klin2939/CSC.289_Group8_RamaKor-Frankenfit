@@ -825,7 +825,7 @@ class WorkoutPage(tk.Frame):
             if success:
                 listbox.delete(0, tk.END)
                 for workout in data:
-                    workout_info = f"{workout['exercise']} - Weight: {workout['weight']}, Type: {workout['type']}, Reps: {workout['reps']}, Date: {workout['workout_date']}"
+                    workout_info = f"{workout['workout_name']} - Weight: {workout['weight']}, Type: {workout['workout_type']}, Reps: {workout['reps']}, Date: {workout['workout_date']}"
                     listbox.insert(tk.END, workout_info)
             else:
                 messagebox.showerror("Error", data)
