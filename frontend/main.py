@@ -684,20 +684,34 @@ class CaloriePage(tk.Frame):
             dialog.grab_set()
             panel = ttk.Frame(dialog, padding=15)
             panel.pack(fill="both", expand=True)
-            ttk.Label(panel, text="Meal name contains:").grid(row=0, column=0, sticky="w")
+            ttk.Label(
+                panel, text="Meal name contains:"
+            ).grid(row=0, column=0, sticky="w")
+
             name_entry = ttk.Entry(panel, width=25)
-            name_entry.grid(row=0, column=1, columnspan=2, sticky="ew", pady=6)
-            ttk.Label(panel, text="Minimum (g)").grid(row=1, column=1)
-            ttk.Label(panel, text="Maximum (g)").grid(row=1, column=2)
+            name_entry.grid(
+                row=0, column=1, columnspan=2, sticky="ew", pady=6
+            )
+            ttk.Label(panel, text="Minimum").grid(row=1, column=1)
+            ttk.Label(panel, text="Maximum").grid(row=1, column=2)
             limits = {}
-            for row, nutrient in enumerate(("carbs", "protein", "fat"), start=2):
-                ttk.Label(panel, text=nutrient.title()).grid(row=row, column=0, sticky="w")
+
+            for row, nutrient in enumerate(
+                ("carbs", "protein", "fat", "calories"), start=2
+            ):
+                ttk.Label(
+                    panel,
+                    text="Calories (kcal)" if nutrient == "calories"
+                    else f"{nutrient.title()} (g)"
+                ).grid(row=row, column=0, sticky="w")
+
                 minimum = ttk.Entry(panel, width=12)
                 maximum = ttk.Entry(panel, width=12)
                 minimum.grid(row=row, column=1, padx=4, pady=4)
                 maximum.grid(row=row, column=2, padx=4, pady=4)
                 limits[nutrient] = (minimum, maximum)
-            ttk.Label(panel, text="Leave fields blank for no limit. All filters apply together.").grid(row=5, column=0, columnspan=3, pady=8)
+            ttk.Label(panel, 
+                      text="Leave fields blank for no limit. All filters apply together.").grid(row=6, column=0, columnspan=3, pady=8)
 
             def apply_filter(show_all=False):
                 ranges = {}
@@ -736,7 +750,7 @@ class CaloriePage(tk.Frame):
                 dialog.destroy()
             # Buttons and keyboard actions
             buttons = ttk.Frame(panel)
-            buttons.grid(row=6, column=0, columnspan=3, pady=6)
+            buttons.grid(row=7, column=0, columnspan=3, pady=6)
             ttk.Button(buttons, text="Apply Filter", command=apply_filter).pack(side="left", padx=4)
             ttk.Button(buttons, text="Show All Meals", command=lambda: apply_filter(True)).pack(side="left", padx=4)
             ttk.Button(buttons, text="Cancel", command=dialog.destroy).pack(side="left", padx=4)
@@ -931,23 +945,42 @@ class WorkoutPage(tk.Frame):
         # Set the on_show method to load exercises and workouts when the page is shown
         self.on_show = on_show
 
-        # Checks whether a workout matches the name and reps/sets limits
-        def workout_matches_filter(workout, name, ranges):
-            if name.strip().casefold() not in str(workout.get("exercise", "")).casefold():
+        # Checks whether a workout matches the name, type, weight, and reps limits.
+        def workout_matches_filter(
+            workout, name, ranges, workout_type="All Types"
+        ):
+            if name.strip().casefold() not in str(
+                workout.get("workout_name", "")
+            ).casefold():
                 return False
+
+            if (
+                workout_type != "All Types"
+                and workout_type.casefold()
+                != str(workout.get("workout_type", "")).casefold()
+            ):
+                return False
+
             for field, (minimum, maximum) in ranges.items():
                 if minimum is None and maximum is None:
                     continue
+
                 try:
-                    amount = int(str(workout[field]).strip())
+                    amount = (
+                        float(workout[field])
+                        if field == "weight"
+                        else int(str(workout[field]).strip())
+                    )
                 except (KeyError, TypeError, ValueError):
                     return False
+
                 if not 0 <= amount < float("inf"):
                     return False
                 if minimum is not None and amount < minimum:
                     return False
                 if maximum is not None and amount > maximum:
                     return False
+
             return True
         
         # Opens the filter window for the signed-in user
@@ -964,20 +997,49 @@ class WorkoutPage(tk.Frame):
             dialog.grab_set()
             panel = ttk.Frame(dialog, padding=16)
             panel.pack(fill="both", expand=True)
-            ttk.Label(panel, text="Workout name contains:").grid(row=0, column=0, sticky="w")
+            ttk.Label(
+                panel, text="Workout name contains:"
+            ).grid(row=0, column=0, sticky="w")
+
             name_entry = ttk.Entry(panel, width=25)
-            name_entry.grid(row=0, column=1, columnspan=2, sticky="ew", pady=6)
-            ttk.Label(panel, text="Minimum").grid(row=1, column=1)
-            ttk.Label(panel, text="Maximum").grid(row=1, column=2)
+            name_entry.grid(
+                row=0, column=1, columnspan=2, sticky="ew", pady=6
+            )
+            ttk.Label(
+                panel, text="Workout type:"
+            ).grid(row=1, column=0, sticky="w")
+            
+            type_entry = ttk.Combobox(
+                panel,
+                state="readonly",
+                width=25,
+                values=["All Types", *Type_entry["values"]]
+            )
+            type_entry.set("All Types")
+            type_entry.grid(
+                row=1, column=1, columnspan=2, sticky="ew", pady=6
+            )
+
+            ttk.Label(panel, text="Minimum").grid(row=2, column=1)
+            ttk.Label(panel, text="Maximum").grid(row=2, column=2)
             limits = {}
-            for row, field in enumerate(("reps", "sets"), start=2):
-                ttk.Label(panel, text=field.title()).grid(row=row, column=0, sticky="w")
+
+            for row, field in enumerate(("weight", "reps"), start=3):
+                ttk.Label(
+                    panel,
+                    text="Weight (lbs)" if field == "weight" else "Reps"
+                ).grid(row=row, column=0, sticky="w")
+
                 minimum = ttk.Entry(panel, width=12)
                 maximum = ttk.Entry(panel, width=12)
                 minimum.grid(row=row, column=1, padx=4, pady=4)
                 maximum.grid(row=row, column=2, padx=4, pady=4)
                 limits[field] = (minimum, maximum)
-            ttk.Label(panel, text="Leave fields blank for no limit. All filters apply together.").grid(row=4, column=0, columnspan=3, pady=8)
+
+            ttk.Label(
+                panel,
+                text="Leave fields blank for no limit. All filters apply together."
+            ).grid(row=5, column=0, columnspan=3, pady=8)
 
             def apply_filter(show_all=False):
                 ranges = {}
@@ -992,7 +1054,7 @@ class WorkoutPage(tk.Frame):
                                 if not value:
                                     bounds.append(None)
                                     continue
-                                number = int(value)
+                                number = float(value) if field == "weight" else int(value)
                                 if not 0 <= number < float("inf"):
                                     raise ValueError("Limits must be finite, nonnegative numbers.")
                                 bounds.append(number)
@@ -1001,7 +1063,12 @@ class WorkoutPage(tk.Frame):
                                 raise ValueError(f"{field.title()}: minimum cannot exceed maximum.")
                             ranges[field] = (minimum, maximum)
                     except ValueError as error:
-                        messagebox.showwarning("Invalid Filter", f"Enter whole-number limits or leave them blank.\n{error}", parent=dialog)
+                        messagebox.showwarning(
+                            "Invalid Filter",
+                            "Enter numeric weight limits and whole-number reps, "
+                            f"or leave them blank.\n{error}",
+                            parent=dialog
+                        )
                         return
 
                 # Requests the current user's workouts
@@ -1009,19 +1076,39 @@ class WorkoutPage(tk.Frame):
                 if not success:
                     messagebox.showerror("Error", data, parent=dialog)
                     return
+                
                 # Display matching workouts without changing the saved workouts/records
                 name = "" if show_all else name_entry.get()
-                matches = [workout for workout in data if workout_matches_filter(workout, name, ranges)]
+                selected_type = "All Types" if show_all else type_entry.get()
+
+                matches = [
+                    workout for workout in data
+                    if workout_matches_filter(
+                        workout, name, ranges, selected_type
+                    )
+                ]
+
                 listbox.delete(0, tk.END)
                 for workout in matches:
-                    workout_info = f"{workout['workout_name']} - Weight: {workout['weight']}, Sets: {workout['sets']}, Reps: {workout['reps']}"
+                    workout_info = (
+                        f"{workout['workout_name']} - "
+                        f"Weight: {workout['weight']}, "
+                        f"Type: {workout['workout_type']}, "
+                        f"Reps: {workout['reps']}, "
+                        f"Date: {workout['workout_date']}"
+                    )
                     listbox.insert(tk.END, workout_info)
-                messagebox.showinfo("Workout Filter", f"Showing {len(matches)} of {len(data)} workouts.", parent=dialog)
+
+                messagebox.showinfo(
+                    "Workout Filter",
+                    f"Showing {len(matches)} of {len(data)} workouts.",
+                    parent=dialog
+                )
                 dialog.destroy()
 
             # Keyboard shortcuts
             buttons = ttk.Frame(panel)
-            buttons.grid(row=5, column=0, columnspan=3, pady=6)
+            buttons.grid(row=6, column=0, columnspan=3, pady=6)
             ttk.Button(buttons, text="Apply Filter", command=apply_filter).pack(side="left", padx=4)
             ttk.Button(buttons, text="Show All Workouts", command=lambda: apply_filter(True)).pack(side="left", padx=4)
             ttk.Button(buttons, text="Cancel", command=dialog.destroy).pack(side="left", padx=4)
