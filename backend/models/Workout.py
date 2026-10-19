@@ -3,28 +3,30 @@ import requests
 BASE_URL = "http://localhost:5000"
 
 class Workout_Model():
-    def __init__(self, user_id="", workout_name="", weight=0, sets=0, reps=0):
+    def __init__(self, user_id="", exercise_id=None, workout_type=None, weight=0, reps=0, workout_date=""):
         self.user_id = user_id
-        self.workout_name = workout_name
+        self.exercise_id = exercise_id
+        self.workout_type = workout_type
         self.weight = weight
-        self.sets = sets
         self.reps = reps
+        self.workout_date = workout_date
 
 
     def get_workoutinfo(self):
         return {
             "user_id": self.user_id,
-            "workout_name": self.workout_name,
+            "exercise_id": self.exercise_id,
+            "workout_type": self.workout_type,
             "weight": self.weight,
-            "sets": self.sets,
-            "reps": self.reps
+            "reps": self.reps,
+            "workout_date": self.workout_date
         }
 
-    def _post(self, endpoint, meal_data, success_status):
+    def _post(self, endpoint, workout_data, success_status):
             try:
                 response = requests.post(
                     f"{BASE_URL}{endpoint}",
-                    json=meal_data,
+                    json=workout_data,
                     timeout=10
                 )
             except requests.Timeout:
@@ -68,6 +70,30 @@ class Workout_Model():
             return True, data.get("message", "Workout saved successfully")
         return False, data["error"]
 
+    # Static method to get workouts for a specific user
+    @staticmethod
+    def Get_Exercises():
+        try:
+            response = requests.get(f"{BASE_URL}/exercises", timeout=10)
+        except requests.Timeout:
+            return False, "The server took too long to respond. Try again."
+        except requests.RequestException:
+            return False, "Cannot connect to the server. Make sure the Flask API is currently running."
+
+        if response.status_code != 200:
+            return False, f"Request failed (HTTP {response.status_code})."
+
+        try:
+            data = response.json()
+        except ValueError:
+            return False, "The server returned an invalid response."
+
+        if not isinstance(data, list):
+            return False, "The server returned an unexpected response."
+
+        return True, data
+
+    # Static method to get workouts for a specific user
     @staticmethod
     def Get_Workouts(user_id):
         try:
