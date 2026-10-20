@@ -871,12 +871,12 @@ class WorkoutPage(tk.Frame):
 
         # Create the main content area with a welcome message and info cards
         Workout_form = ttk.Label(self, text="Workout Planner", font=("Lucida Console", 20, "bold"))
-        Workout_form.pack(pady=5)
+        Workout_form.pack(pady=3)
 
-        Workoutcard = tk.Frame(self, bd=2, relief="groove", padx=10, pady=10)
+        Workoutcard = tk.Frame(self, bd=2, relief="groove", padx=10, pady=5)
         
         Exercise_label = tk.Label(Workoutcard, text="Exercise:", font=("Arial", 12, "underline"))
-        Exercise_label.pack(pady=(5,1)) 
+        Exercise_label.pack(pady=(0,1)) 
         Exercise_entry = ttk.Combobox(Workoutcard, state="readonly", width=27)
         Exercise_entry.pack(pady=(0, 6))
 
@@ -903,7 +903,7 @@ class WorkoutPage(tk.Frame):
         Type_label = tk.Label(Workoutcard, text="Type:", font=("Arial", 12, "underline"))
         Type_label.pack(pady=(5, 1))
         Type_frame = tk.Frame(Workoutcard)
-        Type_frame.pack(pady=(0, 10))
+        Type_frame.pack(pady=(0, 5))
         Type_entry = ttk.Combobox(Type_frame, state="readonly", values=["Chest", "Back", "Legs", "Shoulders", "Arms", "Core"], width=27)
         Type_entry.pack(side="left")
         Type_unit = tk.Label(Type_frame, text="type", font=("Arial", 10, "bold"))
@@ -912,18 +912,18 @@ class WorkoutPage(tk.Frame):
         Workoutdate_label = tk.Label(Workoutcard, text="Workout Date:", font=("Arial", 12, "underline"))
         Workoutdate_label.pack(pady=(5, 1))
         Workoutdate_frame = tk.Frame(Workoutcard)
-        Workoutdate_frame.pack(pady=(0, 10))
+        Workoutdate_frame.pack(pady=(0, 5))
         Workoutdate_var = tk.StringVar(value=datetime.now().strftime("%Y-%m-%d"))
-        Workoutdate_entry = tk.Entry(Workoutdate_frame, width=6, textvariable=Workoutdate_var, justify="right")
+        Workoutdate_entry = tk.Entry(Workoutdate_frame, width=10, textvariable=Workoutdate_var, justify="right")
         Workoutdate_entry.pack(side="left")
         Workoutdate_unit = tk.Label(Workoutdate_frame, text="YYYY-MM-DD", font=("Arial", 10, "bold"))
         Workoutdate_unit.pack(side="left", padx=(1, 0))
 
-        Workoutcard.pack(pady=10)
+        Workoutcard.pack(pady=5)
         
         tk.Button(Workoutcard, text="Add Workout", image=self.add_workout_icon, compound="left", command=add_workout).pack(pady=5)
         
-        listbox = tk.Listbox(Workoutcard, width=50, height=8)
+        listbox = tk.Listbox(Workoutcard, width=50, height=6)
         listbox.pack(pady=(0, 5))
         
         tk.Button(Workoutcard, text="   Refresh", image=self.refresh_icon, compound="left", command=load_workouts).pack(pady=5)
