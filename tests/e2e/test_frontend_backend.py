@@ -4,6 +4,7 @@ import threading
 from pathlib import Path
 
 import pytest
+import requests
 from werkzeug.serving import make_server
 
 PROJECT_ROOT = Path(__file__).parents[2]
@@ -15,6 +16,7 @@ from api.app import app
 from database import queries
 from backend.models import Meal as meal_model
 from backend.models import User as user_model
+from backend.models import Workout as workout_model
 
 pytestmark = pytest.mark.e2e
 
@@ -47,6 +49,11 @@ def running_api(tmp_path, monkeypatch):
     )
     monkeypatch.setattr(
         meal_model,
+        "BASE_URL",
+        f"http://127.0.0.1:{server.server_port}",
+    )
+    monkeypatch.setattr(
+        workout_model,
         "BASE_URL",
         f"http://127.0.0.1:{server.server_port}",
     )
@@ -277,3 +284,210 @@ def test_frontend_meal_save_rejects_unknown_user(running_api):
     assert message == (
         "User ID not found. Please ensure the user_id is valid."
     )
+
+
+# Verify seeded exercise options are returned through the frontend workout model.
+def test_frontend_workout_model_retrieves_exercise_options(running_api):
+    success, exercises = workout_model.Workout_Model.Get_Exercises()
+
+    assert success is True
+    assert len(exercises) >= 20
+    assert exercises == sorted(
+        exercises,
+        key=lambda exercise: exercise["exercise_name"],
+    )
+    bench_press = next(
+        exercise
+        for exercise in exercises
+        if exercise["exercise_name"] == "Barbell Bench Press"
+    )
+    assert bench_press["exercise_id"] > 0
+
+
+# Verify workout type, date, exercise lookup, and user retrieval end to end.
+def test_frontend_workout_save_and_retrieval_reach_database(
+    registered_frontend_user,
+):
+    success, exercises = workout_model.Workout_Model.Get_Exercises()
+    assert success is True
+    exercise = next(
+        exercise
+        for exercise in exercises
+        if exercise["exercise_name"] == "Barbell Bench Press"
+    )
+    workout = workout_model.Workout_Model(
+        user_id=registered_frontend_user,
+        exercise_id=exercise["exercise_id"],
+        workout_type="Chest",
+        weight=102.5,
+        reps=8,
+        workout_date="2026-10-19",
+    )
+
+    success, message = workout.Save_Workout()
+
+    assert success is True
+    assert message == "Workout created successfully"
+    success, workouts = workout_model.Workout_Model.Get_Workouts(
+        registered_frontend_user
+    )
+    assert success is True
+    assert workouts == [
+        {
+            "workout_name": "Barbell Bench Press",
+            "weight": 102.5,
+            "reps": 8,
+            "workout_date": "2026-10-19",
+            "workout_type": "Chest",
+        }
+    ]
+    assert queries.get_user_workouts(registered_frontend_user) == workouts
+
+
+# Verify omitted workout type remains optional in the API contract.
+def test_frontend_workout_save_allows_missing_optional_type(
+    registered_frontend_user,
+):
+    success, exercises = workout_model.Workout_Model.Get_Exercises()
+    exercise_id = exercises[0]["exercise_id"]
+    workout = workout_model.Workout_Model(
+        user_id=registered_frontend_user,
+        exercise_id=exercise_id,
+        weight=50,
+        reps=10,
+        workout_date="2026-10-19",
+    )
+
+    success, message = workout.Save_Workout()
+
+    assert success is True
+    assert message == "Workout created successfully"
+    workouts = queries.get_user_workouts(registered_frontend_user)
+    assert len(workouts) == 1
+    assert workouts[0]["workout_type"] is None
+
+
+# Verify the API rejects non-string workout types.
+@pytest.mark.parametrize("workout_type", [42, ["Chest"]])
+def test_workout_api_rejects_non_string_type(
+    running_api,
+    registered_frontend_user,
+    workout_type,
+):
+    success, exercises = workout_model.Workout_Model.Get_Exercises()
+    response = requests.post(
+        f"{workout_model.BASE_URL}/workouts",
+        json={
+            "user_id": registered_frontend_user,
+            "exercise_id": exercises[0]["exercise_id"],
+            "weight": 50,
+            "reps": 10,
+            "workout_date": "2026-10-19",
+            "workout_type": workout_type,
+        },
+        timeout=10,
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"] == (
+        "workout_type must be a string if provided"
+    )
+
+
+# Verify workout API numeric fields reject nonpositive and incorrectly typed values.
+@pytest.mark.parametrize(
+    ("field", "invalid_value", "expected_error"),
+    [
+        ("weight", 0, "weight must be a positive number"),
+        ("weight", -2.5, "weight must be a positive number"),
+        ("weight", True, "weight must be a positive number"),
+        ("weight", "heavy", "weight must be a positive number"),
+        ("reps", 0, "reps must be a positive integer"),
+        ("reps", -1, "reps must be a positive integer"),
+        ("reps", 2.5, "reps must be a positive integer"),
+        ("reps", True, "reps must be a positive integer"),
+    ],
+)
+def test_workout_api_rejects_invalid_weight_or_reps(
+    running_api,
+    registered_frontend_user,
+    field,
+    invalid_value,
+    expected_error,
+):
+    exercises = queries.get_exercise_options()
+    payload = {
+        "user_id": registered_frontend_user,
+        "exercise_id": exercises[0][0],
+        "workout_type": "Chest",
+        "weight": 50,
+        "reps": 10,
+        "workout_date": "2026-10-19",
+    }
+    payload[field] = invalid_value
+
+    response = requests.post(
+        f"{workout_model.BASE_URL}/workouts",
+        json=payload,
+        timeout=10,
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"] == expected_error
+    assert queries.get_user_workouts(registered_frontend_user) == []
+
+
+# Verify workouts cannot be created for unknown users or exercises.
+@pytest.mark.parametrize(
+    ("foreign_key_field", "invalid_id"),
+    [("user_id", 9999), ("exercise_id", 9999)],
+)
+def test_workout_api_rejects_unknown_foreign_keys(
+    running_api,
+    registered_frontend_user,
+    foreign_key_field,
+    invalid_id,
+):
+    exercises = queries.get_exercise_options()
+    payload = {
+        "user_id": registered_frontend_user,
+        "exercise_id": exercises[0][0],
+        "weight": 50,
+        "reps": 10,
+        "workout_date": "2026-10-19",
+    }
+    payload[foreign_key_field] = invalid_id
+
+    response = requests.post(
+        f"{workout_model.BASE_URL}/workouts",
+        json=payload,
+        timeout=10,
+    )
+
+    assert response.status_code == 404
+    assert response.json()["error"] == (
+        "User ID or Exercise ID not found. Please ensure the IDs are valid."
+    )
+
+
+# Verify blank workout types are accepted as strings by the current API contract.
+def test_workout_api_accepts_blank_optional_type(
+    registered_frontend_user,
+):
+    exercise_id = queries.get_exercise_options()[0][0]
+    workout = workout_model.Workout_Model(
+        user_id=registered_frontend_user,
+        exercise_id=exercise_id,
+        workout_type="",
+        weight=50,
+        reps=10,
+        workout_date="2026-10-19",
+    )
+
+    success, message = workout.Save_Workout()
+
+    assert success is True
+    assert message == "Workout created successfully"
+    saved_workouts = queries.get_user_workouts(registered_frontend_user)
+    assert len(saved_workouts) == 1
+    assert saved_workouts[0]["workout_type"] == ""

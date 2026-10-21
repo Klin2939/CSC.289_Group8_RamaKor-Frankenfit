@@ -1,4 +1,5 @@
 import tkinter as tk
+from datetime import date, timedelta
 from tkinter import TclError
 
 import pytest
@@ -19,6 +20,17 @@ def mock_meal_api(monkeypatch):
         frontend_main.Workout_Model,
         "Get_Workouts",
         lambda user_id: (True, []),
+    )
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Get_Exercises",
+        lambda: (
+            True,
+            [
+                {"exercise_id": 1, "exercise_name": "Bench Press"},
+                {"exercise_id": 2, "exercise_name": "Squat"},
+            ],
+        ),
     )
 
 
@@ -55,6 +67,15 @@ def widgets_of_type(widget, widget_type):
     ]
 
 
+def text_entries_in(widget):
+    return [
+        child
+        for child in descendants(widget)
+        if isinstance(child, frontend_main.ttk.Entry)
+        and not isinstance(child, frontend_main.ttk.Combobox)
+    ]
+
+
 def open_workout_filter(app):
     find_widget(
         app.frames["WorkoutPage"],
@@ -63,6 +84,30 @@ def open_workout_filter(app):
     ).invoke()
     app.update()
     return widgets_of_type(app, tk.Toplevel)[0]
+
+
+def fill_workout_form(app, workout_date):
+    dropdowns = widgets_of_type(
+        app.frames["WorkoutPage"],
+        frontend_main.ttk.Combobox,
+    )
+    dropdowns[0].set("Bench Press")
+    dropdowns[1].set("Chest")
+    weight, reps = widgets_of_type(
+        app.frames["WorkoutPage"],
+        tk.Spinbox,
+    )
+    weight.delete(0, tk.END)
+    weight.insert(0, "102.5")
+    reps.delete(0, tk.END)
+    reps.insert(0, "8")
+    date_entry = next(
+        entry
+        for entry in widgets_of_type(app.frames["WorkoutPage"], tk.Entry)
+        if int(entry.cget("width")) == 10
+    )
+    date_entry.delete(0, tk.END)
+    date_entry.insert(0, workout_date)
 
 
 @pytest.fixture(scope="module")
@@ -278,6 +323,11 @@ def test_homepage_workout_card_opens_workout_planner(app):
         frontend_main.ttk.Button,
         "Filter Workouts",
     )
+    exercise_dropdown = widgets_of_type(
+        app.frames["WorkoutPage"],
+        frontend_main.ttk.Combobox,
+    )[0]
+    assert exercise_dropdown["values"] == ("Bench Press", "Squat")
 
     find_widget(
         app.frames["WorkoutPage"],
@@ -287,26 +337,29 @@ def test_homepage_workout_card_opens_workout_planner(app):
     assert app.current_page == "HomePage"
 
 
-# Verify workout filters combine case-insensitive name search and inclusive ranges.
-def test_workout_filter_combines_name_reps_and_sets(app, monkeypatch):
+# Verify workout filters combine name, type, weight, and reps.
+def test_workout_filter_combines_name_type_weight_and_reps(app, monkeypatch):
     workouts = [
         {
             "workout_name": "Bench Press",
             "weight": 100,
-            "sets": 3,
+            "workout_type": "Chest",
             "reps": 8,
+            "workout_date": "2026-10-19",
         },
         {
             "workout_name": "Bench Press",
-            "weight": 110,
-            "sets": 4,
+            "weight": 110.5,
+            "workout_type": "Back",
             "reps": 8,
+            "workout_date": "2026-10-18",
         },
         {
             "workout_name": "Squat",
             "weight": 150,
-            "sets": 3,
+            "workout_type": "Legs",
             "reps": 10,
+            "workout_date": "2026-10-17",
         },
     ]
     monkeypatch.setattr(
@@ -328,9 +381,14 @@ def test_workout_filter_combines_name_reps_and_sets(app, monkeypatch):
     app.update()
 
     dialog = open_workout_filter(app)
-    filter_entries = widgets_of_type(dialog, frontend_main.ttk.Entry)
-    for entry, value in zip(filter_entries, ("bench", "8", "8", "2", "3")):
-        entry.insert(0, value)
+    filter_entries = text_entries_in(dialog)
+    filter_entries[0].insert(0, "bench")
+    type_filter = widgets_of_type(dialog, frontend_main.ttk.Combobox)[0]
+    type_filter.set("Chest")
+    filter_entries[1].insert(0, "99.5")
+    filter_entries[2].insert(0, "100")
+    filter_entries[3].insert(0, "8")
+    filter_entries[4].insert(0, "8")
 
     find_widget(dialog, frontend_main.ttk.Button, "Apply Filter").invoke()
 
@@ -340,25 +398,41 @@ def test_workout_filter_combines_name_reps_and_sets(app, monkeypatch):
     )[0]
     assert workout_list.size() == 1
     assert workout_list.get(0) == (
-        "Bench Press - Weight: 100, Sets: 3, Reps: 8"
+        "Bench Press - Weight: 100, Type: Chest, Reps: 8, Date: 2026-10-19"
     )
     assert not dialog.winfo_exists()
 
 
-# Verify Show All Workouts ignores entered filters and reloads the full list.
-def test_workout_filter_show_all_ignores_limits(app, monkeypatch):
+# Verify workouts exactly on minimum and maximum weight/reps limits are included.
+def test_workout_filter_includes_exact_numeric_boundaries(app, monkeypatch):
     workouts = [
         {
             "workout_name": "Bench Press",
             "weight": 100,
-            "sets": 3,
+            "workout_type": "Chest",
             "reps": 8,
+            "workout_date": "2026-10-19",
         },
         {
-            "workout_name": "Squat",
-            "weight": 150,
-            "sets": 4,
+            "workout_name": "Bench Press",
+            "weight": 110,
+            "workout_type": "Chest",
             "reps": 10,
+            "workout_date": "2026-10-18",
+        },
+        {
+            "workout_name": "Bench Press",
+            "weight": 99.5,
+            "workout_type": "Chest",
+            "reps": 8,
+            "workout_date": "2026-10-17",
+        },
+        {
+            "workout_name": "Bench Press",
+            "weight": 110.5,
+            "workout_type": "Chest",
+            "reps": 10,
+            "workout_date": "2026-10-16",
         },
     ]
     monkeypatch.setattr(
@@ -380,9 +454,69 @@ def test_workout_filter_show_all_ignores_limits(app, monkeypatch):
     app.update()
 
     dialog = open_workout_filter(app)
-    filter_entries = widgets_of_type(dialog, frontend_main.ttk.Entry)
-    for entry, value in zip(filter_entries, ("does not match", "invalid", "", "", "")):
-        entry.insert(0, value)
+    filter_entries = text_entries_in(dialog)
+    type_filter = widgets_of_type(dialog, frontend_main.ttk.Combobox)[0]
+    type_filter.set("Chest")
+    filter_entries[1].insert(0, "100")
+    filter_entries[2].insert(0, "110")
+    filter_entries[3].insert(0, "8")
+    filter_entries[4].insert(0, "10")
+
+    find_widget(dialog, frontend_main.ttk.Button, "Apply Filter").invoke()
+
+    workout_list = widgets_of_type(
+        app.frames["WorkoutPage"],
+        tk.Listbox,
+    )[0]
+    assert workout_list.size() == 2
+    assert "Weight: 100," in workout_list.get(0)
+    assert "Weight: 110," in workout_list.get(1)
+
+
+# Verify Show All Workouts ignores entered filters and reloads the full list.
+def test_workout_filter_show_all_ignores_limits(app, monkeypatch):
+    workouts = [
+        {
+            "workout_name": "Bench Press",
+            "weight": 100,
+            "workout_type": "Chest",
+            "reps": 8,
+            "workout_date": "2026-10-19",
+        },
+        {
+            "workout_name": "Squat",
+            "weight": 150,
+            "workout_type": "Legs",
+            "reps": 10,
+            "workout_date": "2026-10-18",
+        },
+    ]
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Get_Workouts",
+        lambda user_id: (True, workouts),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showinfo",
+        lambda *args, **kwargs: None,
+    )
+    app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    app.show_frame("WorkoutPage")
+    app.update()
+
+    dialog = open_workout_filter(app)
+    filter_entries = text_entries_in(dialog)
+    filter_entries[0].insert(0, "does not match")
+    filter_entries[1].insert(0, "invalid")
+    for entry in filter_entries[2:]:
+        entry.insert(0, "invalid")
+    type_filter = widgets_of_type(dialog, frontend_main.ttk.Combobox)[0]
+    type_filter.set("Chest")
 
     find_widget(
         dialog,
@@ -401,8 +535,18 @@ def test_workout_filter_show_all_ignores_limits(app, monkeypatch):
 
 
 # Verify invalid workout ranges keep the dialog open and report a warning.
-@pytest.mark.parametrize(("minimum", "maximum"), [("9", "4"), ("2.5", "")])
-def test_workout_filter_rejects_invalid_limits(app, monkeypatch, minimum, maximum):
+@pytest.mark.parametrize(
+    ("minimum_index", "maximum_index", "minimum", "maximum"),
+    [(1, 2, "9", "4"), (3, 4, "2.5", "")],
+)
+def test_workout_filter_rejects_invalid_limits(
+    app,
+    monkeypatch,
+    minimum_index,
+    maximum_index,
+    minimum,
+    maximum,
+):
     warnings = []
     monkeypatch.setattr(
         frontend_main.messagebox,
@@ -418,9 +562,9 @@ def test_workout_filter_rejects_invalid_limits(app, monkeypatch, minimum, maximu
     app.update()
 
     dialog = open_workout_filter(app)
-    filter_entries = widgets_of_type(dialog, frontend_main.ttk.Entry)
-    filter_entries[1].insert(0, minimum)
-    filter_entries[2].insert(0, maximum)
+    filter_entries = text_entries_in(dialog)
+    filter_entries[minimum_index].insert(0, minimum)
+    filter_entries[maximum_index].insert(0, maximum)
 
     find_widget(dialog, frontend_main.ttk.Button, "Apply Filter").invoke()
 
@@ -460,6 +604,236 @@ def test_workout_filter_keeps_dialog_open_when_loading_fails(app, monkeypatch):
     dialog.destroy()
 
 
+# Verify the workout form submits the selected exercise, type, weight, reps, and date.
+def test_workout_form_submits_selected_workout_data(app, monkeypatch):
+    saved_workouts = []
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Save_Workout",
+        lambda workout: (
+            saved_workouts.append(workout.get_workoutinfo())
+            or (True, "Workout created successfully")
+        ),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showinfo",
+        lambda *args, **kwargs: None,
+    )
+    app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    app.show_frame("WorkoutPage")
+    app.update()
+    workout_day = frontend_main.date.today().isoformat()
+    fill_workout_form(app, workout_day)
+
+    find_widget(
+        app.frames["WorkoutPage"],
+        tk.Button,
+        "Add Workout",
+    ).invoke()
+
+    assert saved_workouts == [
+        {
+            "user_id": 7,
+            "exercise_id": 1,
+            "workout_type": "Chest",
+            "weight": 102.5,
+            "reps": 8,
+            "workout_date": workout_day,
+        }
+    ]
+
+
+# Verify valid leap-day dates are accepted by the workout form.
+def test_workout_form_accepts_leap_day(app, monkeypatch):
+    saved_workouts = []
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Save_Workout",
+        lambda workout: (
+            saved_workouts.append(workout.get_workoutinfo())
+            or (True, "Workout created successfully")
+        ),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showinfo",
+        lambda *args, **kwargs: None,
+    )
+    app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    app.show_frame("WorkoutPage")
+    app.update()
+    fill_workout_form(app, "2024-02-29")
+
+    find_widget(
+        app.frames["WorkoutPage"],
+        tk.Button,
+        "Add Workout",
+    ).invoke()
+
+    assert len(saved_workouts) == 1
+    assert saved_workouts[0]["workout_date"] == "2024-02-29"
+
+
+# Verify the current form requires a workout type even though the API allows None.
+def test_workout_form_requires_type_selection(app, monkeypatch):
+    warnings = []
+    saved_workouts = []
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Save_Workout",
+        lambda workout: saved_workouts.append(workout),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showwarning",
+        lambda *args, **kwargs: warnings.append(args),
+    )
+    app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    app.show_frame("WorkoutPage")
+    app.update()
+    fill_workout_form(app, frontend_main.date.today().isoformat())
+    widgets_of_type(
+        app.frames["WorkoutPage"],
+        frontend_main.ttk.Combobox,
+    )[1].set("")
+
+    find_widget(
+        app.frames["WorkoutPage"],
+        tk.Button,
+        "Add Workout",
+    ).invoke()
+
+    assert warnings
+    assert warnings[0][0] == "Missing Info"
+    assert saved_workouts == []
+
+
+# Verify malformed workout dates are rejected before a workout is saved.
+@pytest.mark.parametrize(
+    "workout_date",
+    [
+        "2026-02-29",
+        (date.today() + timedelta(days=1)).isoformat(),
+    ],
+)
+def test_workout_form_rejects_invalid_or_future_date(
+    app,
+    monkeypatch,
+    workout_date,
+):
+    errors = []
+    saved_workouts = []
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Save_Workout",
+        lambda workout: saved_workouts.append(workout),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showerror",
+        lambda *args, **kwargs: errors.append(args),
+    )
+    app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    app.show_frame("WorkoutPage")
+    app.update()
+    fill_workout_form(app, workout_date)
+
+    find_widget(
+        app.frames["WorkoutPage"],
+        tk.Button,
+        "Add Workout",
+    ).invoke()
+
+    assert errors
+    assert errors[0][0] == "Invalid Date"
+    assert saved_workouts == []
+
+
+# Verify exercise lookup failures are surfaced and block workout submissions.
+@pytest.mark.parametrize(
+    "exercise_result",
+    [
+        (True, []),
+        (False, "Workout service unavailable"),
+    ],
+)
+def test_workout_form_handles_empty_or_unavailable_exercises(
+    app,
+    monkeypatch,
+    exercise_result,
+):
+    errors = []
+    saved_workouts = []
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Get_Exercises",
+        lambda: exercise_result,
+    )
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Save_Workout",
+        lambda workout: saved_workouts.append(workout),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showerror",
+        lambda *args, **kwargs: errors.append(args),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showwarning",
+        lambda *args, **kwargs: errors.append(args),
+    )
+    app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    app.show_frame("WorkoutPage")
+    app.update()
+    dropdowns = widgets_of_type(
+        app.frames["WorkoutPage"],
+        frontend_main.ttk.Combobox,
+    )
+    if exercise_result[0]:
+        assert not dropdowns[0]["values"]
+    dropdowns[1].set("Chest")
+    weight, reps = widgets_of_type(
+        app.frames["WorkoutPage"],
+        tk.Spinbox,
+    )
+    weight.delete(0, tk.END)
+    weight.insert(0, "50")
+    reps.delete(0, tk.END)
+    reps.insert(0, "8")
+
+    find_widget(
+        app.frames["WorkoutPage"],
+        tk.Button,
+        "Add Workout",
+    ).invoke()
+
+    assert saved_workouts == []
+    assert errors
+
+
 # Verify Calorie Tracker filters meals by name and macro range.
 def test_calorie_tracker_filters_meals(app, monkeypatch):
     monkeypatch.setattr(
@@ -473,12 +847,14 @@ def test_calorie_tracker_filters_meals(app, monkeypatch):
                     "carbs": 45,
                     "protein": 30,
                     "fat": 10,
+                    "calories": 390,
                 },
                 {
                     "meal_name": "Oatmeal",
                     "carbs": 60,
                     "protein": 12,
                     "fat": 8,
+                    "calories": 360,
                 },
             ],
         ),
@@ -504,9 +880,11 @@ def test_calorie_tracker_filters_meals(app, monkeypatch):
     app.update()
 
     dialog = widgets_of_type(app, tk.Toplevel)[0]
-    filter_entries = widgets_of_type(dialog, frontend_main.ttk.Entry)
+    filter_entries = text_entries_in(dialog)
     filter_entries[0].insert(0, "chicken")
     filter_entries[1].insert(0, "40")
+    filter_entries[7].insert(0, "390")
+    filter_entries[8].insert(0, "390")
 
     find_widget(dialog, frontend_main.ttk.Button, "Apply Filter").invoke()
 
@@ -607,9 +985,57 @@ def test_calorie_tracker_filter_rejects_reversed_range(app, monkeypatch):
     app.update()
 
     dialog = widgets_of_type(app, tk.Toplevel)[0]
-    filter_entries = widgets_of_type(dialog, frontend_main.ttk.Entry)
+    filter_entries = text_entries_in(dialog)
     filter_entries[1].insert(0, "50")
     filter_entries[2].insert(0, "10")
+
+    find_widget(dialog, frontend_main.ttk.Button, "Apply Filter").invoke()
+
+    assert warnings
+    assert warnings[0][0] == "Invalid Filter"
+    assert dialog.winfo_exists()
+    dialog.destroy()
+
+
+# Verify calorie limits reject negative, non-numeric, and reversed values.
+@pytest.mark.parametrize(
+    ("minimum", "maximum"),
+    [
+        ("-1", ""),
+        ("not-a-number", ""),
+        ("400", "390"),
+    ],
+)
+def test_calorie_tracker_filter_rejects_invalid_calorie_limits(
+    app,
+    monkeypatch,
+    minimum,
+    maximum,
+):
+    warnings = []
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showwarning",
+        lambda *args, **kwargs: warnings.append(args),
+    )
+    app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    app.show_frame("CaloriePage")
+    app.update()
+
+    find_widget(
+        app.frames["CaloriePage"],
+        frontend_main.ttk.Button,
+        "Filter Meals",
+    ).invoke()
+    app.update()
+    dialog = widgets_of_type(app, tk.Toplevel)[0]
+    filter_entries = text_entries_in(dialog)
+    filter_entries[7].insert(0, minimum)
+    filter_entries[8].insert(0, maximum)
 
     find_widget(dialog, frontend_main.ttk.Button, "Apply Filter").invoke()
 

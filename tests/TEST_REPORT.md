@@ -1,16 +1,16 @@
 # FrankenFit Test Report
 
-**Date:** 2026-10-14
+**Date:** 2026-10-20
 **Status:** Half Complete testing through Sprint 3
 
 ## Test Summary
 
 | Test group | Location | Result |
 |---|---|---:|
-| Unit tests | `tests/unit/` | 15 passed |
-| E2E tests | `tests/e2e/` | 12 passed |
-| UI tests | `tests/ui/` | 15 passed |
-| **Total** |  | **42 passed** |
+| Unit tests | `tests/unit/` | 16 passed |
+| E2E tests | `tests/e2e/` | 28 passed |
+| UI tests | `tests/ui/` | 26 passed |
+| **Total** |  | **70 passed** |
 
 ## How To Run
 
@@ -47,7 +47,7 @@ The UI suite runs on a Windows runner.
 - Personal records and milestone progress
 - Database constraints and cascade deletion
 - Workout type column creation and migration of existing workout logs
-- Workout model payloads, save/retrieval responses, and request failures
+- Workout model payloads, exercise/workout retrieval, save responses, and request failures
 
 ### End-to-end tests
 
@@ -63,6 +63,12 @@ The UI suite runs on a Windows runner.
 - Empty meal-list retrieval
 - Missing and negative nutrient rejection
 - Rejection of a meal for an unknown user ID
+- Seeded exercise-list retrieval through the API and workout model
+- Workout saving/retrieval with workout type and date
+- Optional workout type and invalid workout-type validation
+- Rejection of zero, negative, boolean, and invalid-type weight/reps values
+- Rejection of workouts referencing unknown users or exercises
+- Acceptance of a blank workout type by the API
 
 The e2e tests start a temporary Flask server and use an isolated SQLite database. No manually running Flask server is required.
 
@@ -77,8 +83,14 @@ The e2e tests start a temporary Flask server and use an isolated SQLite database
 - Meal filtering by name and macro range, including invalid range rejection
 - Home redirects to Login when no user is signed in
 - Workout Planner navigation and return to Home
-- Workout filtering by name and inclusive reps/sets limits
+- Workout filtering by name/type and inclusive weight/reps limits
 - Show All Workouts behavior, invalid-range validation, and API failure handling
+- Exercise/type dropdowns, workout form submission, and invalid-date rejection
+- Workout date validation for leap days, impossible dates, and future dates
+- Empty/unavailable exercise options block submission without an API dialog
+- Inclusive workout weight/reps filter boundaries
+- Calorie range filtering with inclusive boundaries and negative, non-numeric,
+  or reversed-limit rejection
 
 The UI suite is in `tests/ui/` and runs separately from API E2E tests. It
 requires a graphical desktop and has its own Windows GitHub Actions job.
@@ -88,11 +100,12 @@ requires a graphical desktop and has its own Windows GitHub Actions job.
 Manual API, Postman, and Tkinter frontend instructions are documented in
 [`MANUAL_TESTING.md`](MANUAL_TESTING.md).
 
+Detailed descriptions of every collected automated test case are documented in
+[`TEST_CASE_GUIDE.md`](TEST_CASE_GUIDE.md).
+
 ## Future Testing
 
-- Revisit API integration tests for PR #23's exercise list, workout creation
-  validation, foreign-key errors, and per-exercise history later. Routes
-  are not present on this branch, and PR #23's API contract differs from the
-  Workout Model introduced in PR #21. Reconcile the contracts before adding a
-  frontend-to-API workout test.
+- Add API-level workout-date validation tests if the backend is updated to
+  reject malformed or future dates; currently those checks are performed by
+  the frontend form.
 - Add coverage for graphical developments such as workout graphs and charts.
