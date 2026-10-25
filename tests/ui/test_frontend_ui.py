@@ -337,6 +337,53 @@ def test_homepage_workout_card_opens_workout_planner(app):
     assert app.current_page == "HomePage"
 
 
+# Verify the Meal Progress card opens the page and shows its setup controls.
+def test_homepage_progress_card_opens_progress_page(app):
+    app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    app.show_frame("HomePage")
+    find_widget(
+        app.frames["HomePage"],
+        tk.Label,
+        "Meal Progress",
+    ).event_generate("<Button-1>")
+    app.update()
+
+    progress_page = app.frames["ProgressPage"]
+    assert app.current_page == "ProgressPage"
+    find_widget(
+        progress_page,
+        frontend_main.ttk.Label,
+        "Daily Calorie Progress",
+    )
+    find_widget(
+        progress_page,
+        frontend_main.ttk.Button,
+        "Save Goal",
+    )
+    find_widget(
+        progress_page,
+        frontend_main.ttk.Button,
+        "Refresh",
+    )
+    assert widgets_of_type(progress_page, frontend_main.ttk.Entry)
+    find_widget(
+        progress_page,
+        frontend_main.ttk.Label,
+        "Progress display will be added here.",
+    )
+
+    find_widget(
+        progress_page,
+        frontend_main.ttk.Button,
+        "Home",
+    ).invoke()
+    assert app.current_page == "HomePage"
+
+
 # Verify workout filters combine name, type, weight, and reps.
 def test_workout_filter_combines_name_type_weight_and_reps(app, monkeypatch):
     workouts = [

@@ -1,7 +1,7 @@
 # FrankenFit Test Report
 
-**Date:** 2026-10-20
-**Status:** Half Complete testing through Sprint 3
+**Date:** 2026-10-25
+**Status:** Test suite passes through Sprint 3
 
 ## Test Summary
 
@@ -9,8 +9,8 @@
 |---|---|---:|
 | Unit tests | `tests/unit/` | 16 passed |
 | E2E tests | `tests/e2e/` | 28 passed |
-| UI tests | `tests/ui/` | 26 passed |
-| **Total** |  | **70 passed** |
+| UI tests | `tests/ui/` | 27 passed |
+| **Total** |  | **71 passed** |
 
 ## How To Run
 
@@ -91,21 +91,20 @@ The e2e tests start a temporary Flask server and use an isolated SQLite database
 - Inclusive workout weight/reps filter boundaries
 - Calorie range filtering with inclusive boundaries and negative, non-numeric,
   or reversed-limit rejection
+- Meal Progress dashboard navigation, goal-entry and action-button visibility,
+  progress placeholder, and return-to-Home navigation
 
 The UI suite is in `tests/ui/` and runs separately from API E2E tests. It
 requires a graphical desktop and has its own Windows GitHub Actions job.
+The Meal Progress controls are UI scaffolding only; goal persistence,
+refresh behavior, and graph display are not implemented or covered by tests.
 
 ## Manual Testing
 
 Manual API, Postman, and Tkinter frontend instructions are documented in
 [`MANUAL_TESTING.md`](MANUAL_TESTING.md).
 
-Detailed descriptions of every collected automated test case are documented in
-[`TEST_CASE_GUIDE.md`](TEST_CASE_GUIDE.md).
-
 ## Future Testing
 
-- Add API-level workout-date validation tests if the backend is updated to
-  reject malformed or future dates; currently those checks are performed by
-  the frontend form.
-- Add coverage for graphical developments such as workout graphs and charts.
+- Add tests for Meal Progress goal saving, data refresh, and graph display if
+  those behaviors are implemented.
