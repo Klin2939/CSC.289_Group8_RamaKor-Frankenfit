@@ -104,3 +104,83 @@ def test_constraints_and_user_cascade_are_enforced(database):
 			"SELECT COUNT(*) FROM workout_log WHERE user_id = ?", (user_id,)
 		).fetchone()[0] == 0
 	connection.close()
+
+# Verify that late-night meals count toward the correct Eastern day
+def test_calories_use_local_dates(database):
+	user_id = queries.create_user("Test User", "test@example.com", "hash")
+
+	meal_id = queries.add_meal(user_id, "Test Meal", 20, 50, 10)
+
+	# Set a fixed UTC timestamp for predictable testing
+	with sqlite3.connect(database) as connection:
+		connection.execute(
+			"UPDATE meal_log SET logged_at = ? WHERE meal_id = ?", ("2026-10-26 03:56:26", meal_id)
+		)
+
+	# This UTC timestamp is October 25 in Eastern Time, so it should count toward October 25's calories
+	assert queries.calculate_calories(user_id, "2026-10-25") == 370.0
+	assert queries.calculate_calories(user_id, "2026-10-26") == 0.0
+
+	meals = queries.get_meal_calorie_history(user_id, "2026-10-25", "2026-10-25")
+
+	assert len(meals) == 1
+	assert meals[0]["meal_id"] == meal_id
+
+# Verify the newest calorie goal applies and carries forward
+def test_calorie_goal_updates_and_carries_forward(database):
+	user_id = queries.create_user("Test User", "test@example.com", "hash")
+
+	first_id = queries.add_milestone(user_id, "calorie", 1800)
+	second_id = queries.add_milestone(user_id, "calorie", 2000)
+
+	# Give the goals predictable timestamps
+	with sqlite3.connect(database) as connection:
+		connection.execute(
+			"UPDATE milestones SET created_at = ? WHERE milestone_id = ?",
+			("2026-10-25 18:00:00", first_id),
+		)
+
+		connection.execute(
+			"UPDATE milestones SET created_at = ? WHERE milestone_id = ?",
+			("2026-10-25 19:00:00", second_id),
+		)
+	
+	with sqlite3.connect(database) as connection:
+		milestones = connection.execute(
+			"""
+			SELECT milestone_id, user_id, milestone_type,
+				target_value, created_at
+			FROM milestones
+			ORDER BY milestone_id
+			"""
+		).fetchall()	
+
+	# Before any goal was created
+	assert queries.get_daily_calorie_goal(user_id, "2026-10-24") is None
+
+	# The latest goal should win
+	assert queries.get_daily_calorie_goal(user_id, "2026-10-25") == 2000.0
+
+	# The goal should carry forward
+	assert queries.get_daily_calorie_goal(user_id, "2026-10-26") == 2000.0
+
+# Verify that the applications default calendar timezone is Eastern
+def test_default_timezone_is_eastern():
+	day = "2026-10-25"
+	timezone_name = "America/New_York"
+
+	expected_bounds = ("2026-10-25 04:00:00", "2026-10-26 04:00:00")
+
+	# Explicitly request Eastern Time
+	assert queries.get_utc_day_bounds(day, timezone_name=timezone_name) == expected_bounds
+
+	# Verify that the default also uses Eastern Time
+	assert queries.get_utc_day_bounds(day) == expected_bounds
+
+def test_eastern_daylight_saving_transition():
+	# November 1, 2026 is the fall DST transition
+	bounds = queries.get_utc_day_bounds("2026-11-01", timezone_name="America/New_York")
+
+	assert bounds == ("2026-11-01 04:00:00", "2026-11-02 05:00:00")
+	                              
+	

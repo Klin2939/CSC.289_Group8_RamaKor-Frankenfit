@@ -1,4 +1,6 @@
 from .connection import get_connection
+from datetime import date, datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 # Add a new user and return the generated user ID.
 def create_user(name, email, password_hash, age=None, weight=None, height=None):
@@ -71,19 +73,27 @@ def get_meal_info(user_id):
 
 # Calculate a user's total meal calories for a date.
 def calculate_calories(user_id, date):
+    # Get the UTC boundaries for the requested local day
+    start_utc, end_utc = get_utc_day_bounds(date)
+    
     connection = get_connection()
-    result = connection.execute(
-        """
-        SELECT COALESCE(SUM(calories), 0)
-        FROM meal_log 
-        WHERE user_id = ? 
-        AND DATE(logged_at) = ?
-        """, 
-        (user_id, date)
-    ).fetchone()
-    connection.close()
 
-    return result[0]
+    try:
+        result = connection.execute(
+            """
+            SELECT COALESCE(SUM(calories), 0)
+            FROM meal_log 
+            WHERE user_id = ? 
+            AND logged_at >= ?
+            AND logged_at < ?
+            """, 
+            (user_id, start_utc, end_utc)
+        ).fetchone()
+
+        return result[0]
+    
+    finally:
+        connection.close()
 
 # Add an exercise and return the generated exercise ID.
 def add_exercise(exercise_name):
@@ -208,19 +218,27 @@ def get_exercise_pr(user_id, exercise_id):
 # Add a milestone and return the generated milestone ID.
 def add_milestone(user_id, milestone_type, target_value, exercise_id=None):
     connection = get_connection()
-    cursor = connection.execute(
-        """
-        INSERT INTO milestones
-        (user_id, exercise_id, milestone_type, target_value)
-        VALUES (?, ?, ?, ?)
-        """,
-        (user_id, exercise_id, milestone_type, target_value)
-    )
-    connection.commit()
-    milestone_id = cursor.lastrowid
-    connection.close()
 
-    return milestone_id
+    try:
+        cursor = connection.execute(
+            """
+            INSERT INTO milestones
+            (user_id, exercise_id, milestone_type, target_value)
+            VALUES (?, ?, ?, ?)
+            """,
+            (user_id, exercise_id, milestone_type, target_value)
+        )
+        connection.commit()
+        milestone_id = cursor.lastrowid
+
+        return milestone_id
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally: 
+        connection.close()  # Ensure the connection is closed even if an error occurs.
 
 # Calculate progress toward an exercise milestone.
 def get_milestone_progress(user_id, exercise_id):
@@ -254,3 +272,105 @@ def get_milestone_progress(user_id, exercise_id):
         "current": current,
         "percentage": (current / target) * 100
     }
+
+def get_daily_calorie_goal(user_id, day):
+    # Find the end of the requested local day in UTC
+    _, end_utc = get_utc_day_bounds(day)
+
+    connection = get_connection()
+
+    try:
+        goal = connection.execute(
+            """
+            SELECT target_value
+            FROM milestones
+            WHERE user_id = ? AND milestone_type = 'calorie' AND created_at < ?
+            ORDER BY created_at DESC, milestone_id DESC
+            LIMIT 1
+            """,
+            (user_id, end_utc)
+        ).fetchone()
+
+        if goal is None:
+            return None
+
+        return goal[0]
+
+    finally:
+        connection.close()  # Ensure the connection is closed even if an error occurs.
+
+# Return daily calorie totals and goals for a date range
+def get_calorie_progress(user_id, start_date, end_date):
+    start = date.fromisoformat(start_date)
+    end = date.fromisoformat(end_date)
+
+    if start > end:
+        raise ValueError("Start date cannot be after end date.")
+
+    progress = []
+    current_date = start
+
+    while current_date <= end:
+        day = current_date.isoformat()
+
+        calories = calculate_calories(user_id, day)
+        goal = get_daily_calorie_goal(user_id, day)
+
+        progress.append({
+            "date": day,
+            "calories_consumed": calories,
+            "calorie_goal": goal
+        })
+
+        current_date += timedelta(days=1)
+
+    return progress
+
+# Retrieve individual meals and their timestamps for a date range
+def get_meal_calorie_history(user_id, start_date, end_date):
+    # Get UTC boundaries for the requested local date range
+    start_utc, _ = get_utc_day_bounds(start_date)
+    _, end_utc = get_utc_day_bounds(end_date)
+
+    connection = get_connection()
+
+    try:
+        meals = connection.execute(
+            """
+            SELECT meal_id, meal_name, calories, logged_at
+            FROM meal_log
+            WHERE user_id = ? AND logged_at >= ? AND logged_at < ?
+            ORDER BY logged_at ASC, meal_id ASC
+            """,
+            (user_id, start_utc, end_utc)
+        ).fetchall()
+
+        meal_objects = []
+
+        for meal in meals:
+            meal_objects.append({
+                "meal_id": meal[0],
+                "meal_name": meal[1],
+                "calories": meal[2],
+                "logged_at": meal[3]
+            })
+
+        return meal_objects
+
+    finally:
+        connection.close()
+
+# Convert a local calendar day into its UTC start and end times
+def get_utc_day_bounds(day, timezone_name="America/New_York"):
+    if isinstance(day, str):
+        day = date.fromisoformat(day)
+
+    local_timezone = ZoneInfo(timezone_name)
+
+    start_local = datetime.combine(day, time.min, tzinfo=local_timezone)
+    end_local = datetime.combine(day + timedelta(days=1), time.min, tzinfo=local_timezone)
+
+    start_utc = start_local.astimezone(timezone.utc)
+    end_utc = end_local.astimezone(timezone.utc)
+
+    return (start_utc.strftime("%Y-%m-%d %H:%M:%S"), end_utc.strftime("%Y-%m-%d %H:%M:%S"))
