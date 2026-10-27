@@ -1,6 +1,8 @@
 from flask import Flask, jsonify, request
 import bcrypt
 import sqlite3
+import math
+from datetime import date
 
 from database.queries import (
     create_user, 
@@ -11,7 +13,10 @@ from database.queries import (
     get_exercise_options,
     add_workout_log,
     get_exercise_history,
-    get_user_workouts
+    get_user_workouts,
+    get_calorie_progress,
+    add_milestone,
+    get_meal_calorie_history
 )
 
 app = Flask(__name__)
@@ -270,6 +275,86 @@ def get_workout_history(user_id, exercise_id):
         })
 
     return jsonify(workout_objects), 200
+
+@app.get("/calorie-progress/<int:user_id>")
+def get_calorie_progress_endpoint(user_id):
+    # Make sure the user ID is valid
+    if user_id <= 0:
+        return jsonify({"error": "user_id must be a positive integer"}), 400
+
+    # Get the date range from the URL
+    start_date = request.args.get("start_date")
+    end_date = request.args.get("end_date")
+
+    # Both dates are required (get_calorie_progress will check if the start date is after the end date)
+    if not start_date or not end_date:
+        return jsonify({"error": "Both start_date and end_date are required"}), 400
+
+    # Retrieve the calorie progress data
+    try:
+        progress = get_calorie_progress(user_id, start_date, end_date)
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
+
+    return jsonify(progress), 200
+
+@app.post("/calorie-goals")
+def create_calorie_goal():
+    data = request.get_json(silent=True) 
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "A JSON object is required"}), 400
+
+    user_id = data.get("user_id")
+    calorie_goal = data.get("calorie_goal")
+
+    # Validate user ID
+    if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
+        return jsonify({"error": "user_id must be a positive integer"}), 400
+
+    # Validate calorie goal
+    if (not isinstance(calorie_goal, (int, float)) or isinstance(calorie_goal, bool) or not math.isfinite(calorie_goal) or calorie_goal <= 0):
+        return jsonify({"error": "calorie_goal must be a positive number"}), 400
+
+    # Save the calorie goal
+    try:
+        milestone_id = add_milestone(user_id, "calorie", calorie_goal)
+    except sqlite3.IntegrityError:
+        return jsonify({"error": "Unable to save calorie goal. Check that the user exists and the data is valid."}), 400
+
+    return jsonify({
+        "message": "Calorie goal added successfully",
+        "milestone_id": milestone_id,
+        "calorie_goal": calorie_goal
+    }), 201
+
+@app.get("/meal-calorie-history/<int:user_id>")
+def get_meal_calorie_history_endpoint(user_id):
+    # Validate user ID
+    if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
+        return jsonify({"error": "user_id must be a positive integer"}), 400
+
+    # Get the date range from the URL
+    start_date = request.args.get("start_date")
+    end_date = request.args.get("end_date")
+
+    if not start_date or not end_date:
+        return jsonify({"error": "Both start_date and end_date are required"}), 400
+
+    # Validate date format and range
+    try:
+        start = date.fromisoformat(start_date)
+        end = date.fromisoformat(end_date)
+    except ValueError:
+        return jsonify({"error": "Dates must be valid ISO dates (YYYY-MM-DD format)"}), 400
+
+    if start > end:
+        return jsonify({"error": "Start date cannot be after end date"}), 400
+
+    # Retrieve meals from the database
+    meals = get_meal_calorie_history(user_id, start.isoformat(), end.isoformat())
+
+    return jsonify(meals), 200
 
 if __name__ == "__main__":
     app.run(debug=True)
