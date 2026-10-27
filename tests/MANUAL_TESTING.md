@@ -110,8 +110,14 @@ With the app open and signed in, verify the following frontend behavior:
    warning appears while the filter dialog remains open.
 4. Select **Show All Meals** to restore the full list, then close the filter
    dialog.
-5. Select **Workout Planner** and confirm it opens the Meal Planner
-   under-development placeholder. **Home** returns to the dashboard.
+5. Select the homepage's **Meal Progress** card. Confirm the Daily Calorie
+   Progress page opens and shows a daily calorie goal entry, **Save Goal** and
+   **Refresh** buttons, and a Today's Progress placeholder panel. Confirm
+   **Home** returns to the dashboard and **Logout** returns to Login.
+   These controls are UI scaffolding only; goal saving, refreshing progress,
+   and graph display are not implemented.
+6. Select **Workout Planner** and confirm it opens the Workout Planner page
+   with its exercise and workout controls. **Home** returns to the dashboard.
 
 ## API checks
 
