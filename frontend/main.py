@@ -5,6 +5,7 @@ from tkinter import ttk
 from backend.models.User import User_Model
 from backend.models.Meal import Meal_Model
 from backend.models.Workout import Workout_Model
+from frontend.progress_page import ProgressPage
 
 # Create the main window
 class MainApplication(tk.Tk):
@@ -24,14 +25,7 @@ class MainApplication(tk.Tk):
         self.current_user = None
         self.frames = {}
 
-        for Page in (
-            LoginPage,
-            RegisterPage,
-            HomePage,
-            WorkoutPage,
-            CaloriePage,
-            ProgressPage
-        ):
+        for Page in (LoginPage, RegisterPage, HomePage, WorkoutPage, CaloriePage, ProgressPage):
             page_name = Page.__name__
             frame = Page(parent=container, controller=self)
             self.frames[page_name] = frame
@@ -1265,6 +1259,7 @@ class HomePage(tk.Frame):
 
         Workout_Card = make_info_card(Info_display, "Workout Planner", "Plan your workouts and stay on top of your fitness goals.", lambda:controller.show_frame("WorkoutPage"))
         Workout_Card.grid(row=0, column=1, padx=10, sticky="ew")
+        ttk.Button(self, text="Daily Calorie Progress", command=lambda: controller.show_frame("ProgressPage")).pack(pady=10)
 
         Progress_Card = make_info_card(Info_display, "Meal Progress", "Compare today's calories with your daily goal.", lambda:controller.show_frame("ProgressPage"))
         Progress_Card.grid(row=0, column=2, padx=10, sticky="ew")
