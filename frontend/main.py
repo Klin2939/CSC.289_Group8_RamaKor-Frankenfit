@@ -766,6 +766,11 @@ class ProgressPage(tk.Frame):
         super().__init__(parent)
         self.controller = controller
 
+        self.goals = {}
+        self.meals = []
+        self.active_user_id = None
+        self.loaded = False
+
         self.home_icon = tk.PhotoImage(file="frontend/assets/home.png")
         self.logout_icon = tk.PhotoImage(file="frontend/assets/logout.png")
 
@@ -1337,7 +1342,6 @@ class HomePage(tk.Frame):
 
         Workout_Card = make_info_card(Info_display, "Workout Planner", "Plan your workouts and stay on top of your fitness goals.", lambda:controller.show_frame("WorkoutPage"))
         Workout_Card.grid(row=0, column=1, padx=10, sticky="ew")
-        ttk.Button(self, text="Daily Calorie Progress", command=lambda: controller.show_frame("ProgressPage")).pack(pady=10)
 
         Progress_Card = make_info_card(Info_display, "Meal Progress", "Compare today's calories with your daily goal.", lambda:controller.show_frame("ProgressPage"))
         Progress_Card.grid(row=0, column=2, padx=10, sticky="ew")
