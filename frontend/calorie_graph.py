@@ -68,7 +68,7 @@ def daily_graph(axes, meals, goal=None, now=None):
     if goal is not None:
         axes.axhline(goal, color="#773d04", linestyle="--", label=f"Goal: {goal:g} kcal")
 
-        axes.set(title=f"Daily calorie progress - {times[0]:%b %d, %Y}",
+    axes.set(title=f"Daily calorie progress - {times[0]:%b %d, %Y}",
         xlabel="Time of day (local)",
         ylabel="Calories (kcal)"
     )
