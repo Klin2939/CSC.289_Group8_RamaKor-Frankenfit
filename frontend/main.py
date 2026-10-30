@@ -773,23 +773,24 @@ class ProgressPage(tk.Frame):
         self.loaded = False
 
         def add_milestone():
-            daily_cal_goal = self.goal_entry
-
-            if not daily_cal_goal:
-                messagebox.showwarning(
-                    "Missing Info",
-                    "Please fill in all required fields."
-                )
+            user = controller.current_user
+            if user is None:
                 return
 
-            user_id = controller.current_user["user_id"]
-            milestone_goal = Milestone_Model(user_id=user_id, calorie_goal = daily_cal_goal)
+            try:
+                daily_cal_goal = valid_goal(self.goal_text.get().strip())
+            except(ValueError, OverflowError):
+                messagebox.showwarning("Invalid goal", "Enter in a calorie goal greater than zero.")
+                return
+
+            milestone_goal = Milestone_Model(user_id=user["user_id"], calorie_goal = daily_cal_goal)
             success, message = milestone_goal.Save_Calorie_Goal()
 
             if success:
-                self.goal_entry.delete(0, tk.END)
-                messagebox.showinfo("Meal Added", "Meal added successfully.")
-                load_meals()
+                self.goals[user["user_id"]] = daily_cal_goal
+                messagebox.showinfo("Milestone Added", "Goal added successfully.")
+                if self.loaded:
+                    self.render()
             else:
                 messagebox.showerror("Error", message)
 
@@ -825,11 +826,12 @@ class ProgressPage(tk.Frame):
         goal_controls = ttk.Frame(self)
         goal_controls.pack(pady=(0, 5))
         ttk.Label(goal_controls, text="Daily calorie goal:").pack(side="left", padx=(0, 6))
+        self.goal_text = tk.StringVar()
         self.goal_entry = ttk.Entry(goal_controls, width=12)
         self.goal_entry.pack(side="left", padx=4)
         ttk.Label(goal_controls, text="calories").pack(side="left", padx=(0, 8))
-        ttk.Button(goal_controls, text="Save Goal", command= add_milestone()).pack(side="left", padx=4)
-        ttk.Button(goal_controls, text="Refresh").pack(side="left", padx=4)
+        ttk.Button(goal_controls, text="Save Goal", command=add_milestone).pack(side="left", padx=4)
+        ttk.Button(goal_controls, text="Refresh", command=self.on_show).pack(side="left", padx=4)
 
         self.status = ttk.Label(self, text="")
         self.status.pack(pady=5)
@@ -898,6 +900,10 @@ class ProgressPage(tk.Frame):
             return
 
         self.meals = data
+        success, data = Milestone_Model.Get_Calorie_Goal(self.active_user_id)
+        if success and goal is not None:
+            self.goals[self.active_user_id] = float(goal)
+            self.goal_text.set(f"{float(goal)}:g")
         self.loaded = True
         self.render()
 
