@@ -5,6 +5,7 @@ from tkinter import ttk
 from backend.models.User import User_Model
 from backend.models.Meal import Meal_Model
 from backend.models.Workout import Workout_Model
+from backend.models.Milestones import Milestone_Model
 from frontend.calorie_graph import CalorieGraph, valid_goal
 
 # Create the main window
@@ -771,6 +772,30 @@ class ProgressPage(tk.Frame):
         self.active_user_id = None
         self.loaded = False
 
+        def add_milestone():
+            daily_cal_goal = self.goal_entry
+
+            if not daily_cal_goal:
+                messagebox.showwarning(
+                    "Missing Info",
+                    "Please fill in all required fields."
+                )
+                return
+
+            user_id = controller.current_user["user_id"]
+            milestone_goal = Milestone_Model(user_id=user_id, calorie_goal = daily_cal_goal)
+            success, message = milestone_goal.Save_Calorie_Goal()
+
+            if success:
+                self.goal_entry.delete(0, tk.END)
+                messagebox.showinfo("Meal Added", "Meal added successfully.")
+                load_meals()
+            else:
+                messagebox.showerror("Error", message)
+
+            
+
+
         self.home_icon = tk.PhotoImage(file="frontend/assets/home.png")
         self.logout_icon = tk.PhotoImage(file="frontend/assets/logout.png")
 
@@ -803,7 +828,7 @@ class ProgressPage(tk.Frame):
         self.goal_entry = ttk.Entry(goal_controls, width=12)
         self.goal_entry.pack(side="left", padx=4)
         ttk.Label(goal_controls, text="calories").pack(side="left", padx=(0, 8))
-        ttk.Button(goal_controls, text="Save Goal").pack(side="left", padx=4)
+        ttk.Button(goal_controls, text="Save Goal", command= add_milestone()).pack(side="left", padx=4)
         ttk.Button(goal_controls, text="Refresh").pack(side="left", padx=4)
 
         self.status = ttk.Label(self, text="")

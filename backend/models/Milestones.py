@@ -3,7 +3,7 @@ from datetime import date
 
 BASE_URL = "http://localhost:5000"
 
-class Milestones():
+class Milestone_Model():
     def __init__(self, user_id, exercise_id = None, calorie_goal = 0, workout_goal = 0.0 ):
         self.user_id = user_id
         self.exercise_id = exercise_id
@@ -11,19 +11,18 @@ class Milestones():
         self.workout_goal = workout_goal
         
 
-    def get_milestoneinfo(self):
-
-        if self.exercise_id:
-            return{
-                self.user_id,
-                self.exercise_id,
-                self.workout_goal
-            }
-        else:
-            return{
-                self.user_id,
-                self.calorie_goal
-            }
+    def get_workoutgoal_info(self):
+        return{
+            "user_id": self.user_id,
+            "exercise_id": self.exercise_id,
+            "workout_goal": self.workout_goal
+        }
+    
+    def get_caloriegoal_info(self):
+        return{
+            "user_id": self.user_id,
+            "calorie_goal": self.calorie_goal
+        }
 
     def _post(self, endpoint, milestone_data, success_status):
             try:
@@ -60,7 +59,7 @@ class Milestones():
             return True, data
 
     def Save_Calorie_Goal(self):
-        milestone_data = self.get_milestoneinfo()
+        milestone_data = self.get_caloriegoal_info()
         success, data = self._post("/calorie-goals", milestone_data, 201)
         if success:
             return True, data.get("message", "Calorie goal saved successfully")
@@ -68,7 +67,7 @@ class Milestones():
 
     @staticmethod
     def Get_Calorie_Goal(user_id, day=None):
-        day = (day or date.today).isoformat()
+        day = (day or date.today()).isoformat()
 
         try:
             response = requests.get(
