@@ -370,11 +370,7 @@ def test_homepage_progress_card_opens_progress_page(app):
         "Refresh",
     )
     assert widgets_of_type(progress_page, frontend_main.ttk.Entry)
-    find_widget(
-        progress_page,
-        frontend_main.ttk.Label,
-        "Progress display will be added here.",
-    )
+    assert isinstance(progress_page.graph, frontend_main.CalorieGraph)
 
     find_widget(
         progress_page,

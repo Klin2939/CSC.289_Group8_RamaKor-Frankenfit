@@ -5,7 +5,8 @@ from tkinter import ttk
 from backend.models.User import User_Model
 from backend.models.Meal import Meal_Model
 from backend.models.Workout import Workout_Model
-from frontend.progress_page import ProgressPage
+from backend.models.Milestones import Milestone_Model
+from frontend.calorie_graph import CalorieGraph, valid_goal
 
 # Create the main window
 class MainApplication(tk.Tk):
@@ -766,6 +767,36 @@ class ProgressPage(tk.Frame):
         super().__init__(parent)
         self.controller = controller
 
+        self.goals = {}
+        self.meals = []
+        self.active_user_id = None
+        self.loaded = False
+
+        def add_milestone():
+            user = controller.current_user
+            if user is None:
+                return
+
+            try:
+                daily_cal_goal = valid_goal(self.goal_text.get().strip())
+            except(ValueError, OverflowError):
+                messagebox.showwarning("Invalid goal", "Enter in a calorie goal greater than zero.")
+                return
+
+            milestone_goal = Milestone_Model(user_id=user["user_id"], calorie_goal = daily_cal_goal)
+            success, message = milestone_goal.Save_Calorie_Goal()
+
+            if success:
+                self.goals[user["user_id"]] = daily_cal_goal
+                messagebox.showinfo("Milestone Added", "Goal added successfully.")
+                if self.loaded:
+                    self.render()
+            else:
+                messagebox.showerror("Error", message)
+
+            
+
+
         self.home_icon = tk.PhotoImage(file="frontend/assets/home.png")
         self.logout_icon = tk.PhotoImage(file="frontend/assets/logout.png")
 
@@ -795,20 +826,103 @@ class ProgressPage(tk.Frame):
         goal_controls = ttk.Frame(self)
         goal_controls.pack(pady=(0, 5))
         ttk.Label(goal_controls, text="Daily calorie goal:").pack(side="left", padx=(0, 6))
-        self.goal_entry = ttk.Entry(goal_controls, width=12)
+        self.goal_text = tk.StringVar()
+        self.goal_entry = ttk.Entry(goal_controls, width=12, textvariable=self.goal_text)
         self.goal_entry.pack(side="left", padx=4)
         ttk.Label(goal_controls, text="calories").pack(side="left", padx=(0, 8))
-        ttk.Button(goal_controls, text="Save Goal").pack(side="left", padx=4)
-        ttk.Button(goal_controls, text="Refresh").pack(side="left", padx=4)
+        ttk.Button(goal_controls, text="Save Goal", command=add_milestone).pack(side="left", padx=4)
+        ttk.Button(goal_controls, text="Refresh", command=self.on_show).pack(side="left", padx=4)
+
+        self.status = ttk.Label(self, text="")
+        self.status.pack(pady=5)
 
         progress_panel = ttk.LabelFrame(self, text="Today's Progress", padding=20)
         progress_panel.pack(fill="both", expand=True, padx=24, pady=16)
-        ttk.Label(
-            progress_panel,
-            text="Progress display will be added here.",
-            anchor="center"
-        ).pack(fill="both", expand=True)
+        self.graph = CalorieGraph(progress_panel)
 
+    def set_goal(self, user_id, calories):
+        self.goals[user_id] = valid_goal(calories)
+
+        if self.active_user_id == user_id:
+            self.goal_text.set(
+                "" if calories is None else str(calories)
+            )
+
+            if self.loaded:
+                self.render()
+
+    def preview_goal(self):
+        user = self.controller.current_user
+
+        if user is None:
+            return
+
+        try:
+            self.set_goal(
+                user["user_id"],
+                self.goal_text.get()
+            )
+        except (ValueError, OverflowError):
+            messagebox.showwarning(
+                "Invalid Goal",
+                "Enter a calorie goal greater than zero."
+            )
+
+    def on_show(self):
+        self.meals = []
+        self.loaded = False
+
+        user = self.controller.current_user
+        self.active_user_id = user["user_id"] if user else None
+
+        goal = self.goals.get(self.active_user_id)
+        self.goal_text.set("" if goal is None else str(goal))
+        self.status.config(text="")
+
+        self.graph.clear(
+            "Loading meals."
+            if user else
+            "Please log in to view progress."
+        )
+
+        if user is None:
+            return
+
+        success, data = Meal_Model.Get_Meals(
+            user_id=self.active_user_id
+        )
+
+        if not success:
+            self.graph.clear(
+                "Meals cannot be loaded. Click Refresh to try again."
+            )
+            self.status.config(text=str(data))
+            return
+
+        self.meals = data
+        success, saved_goal = Milestone_Model.Get_Calorie_Goal(self.active_user_id)
+        if success and saved_goal is not None:
+            self.goals[self.active_user_id] = float(saved_goal)
+            self.goal_text.set(f"{float(saved_goal):g}")
+        self.loaded = True
+        self.render()
+
+    def render(self):
+        goal = self.goals.get(self.active_user_id)
+        total, skipped = self.graph.update(self.meals, goal)
+
+        text = f"Today: {total:g} kcal"
+
+        if goal is not None:
+            text += f" / {goal:g} kcal goal ({total / goal:.0%})"
+        else:
+            text += " - Enter a goal to preview the target line."
+
+        if skipped:
+            text += f" | {skipped} invalid record(s) skipped."
+
+        self.status.config(text=text)
+        
 class WorkoutPage(tk.Frame):
     def __init__(self, parent, controller):
         super().__init__(parent)
@@ -1259,7 +1373,6 @@ class HomePage(tk.Frame):
 
         Workout_Card = make_info_card(Info_display, "Workout Planner", "Plan your workouts and stay on top of your fitness goals.", lambda:controller.show_frame("WorkoutPage"))
         Workout_Card.grid(row=0, column=1, padx=10, sticky="ew")
-        ttk.Button(self, text="Daily Calorie Progress", command=lambda: controller.show_frame("ProgressPage")).pack(pady=10)
 
         Progress_Card = make_info_card(Info_display, "Meal Progress", "Compare today's calories with your daily goal.", lambda:controller.show_frame("ProgressPage"))
         Progress_Card.grid(row=0, column=2, padx=10, sticky="ew")
