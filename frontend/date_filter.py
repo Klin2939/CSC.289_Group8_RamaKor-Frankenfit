@@ -12,6 +12,7 @@ def date_range(start_text, end_text):
             if value.isoformat() != text:
                 raise ValueError()
             return value
+        except ValueError:
             raise ValueError("Use a valid date in YYYY-MM-DD format.") from None
 
     start = parse(start_text)
