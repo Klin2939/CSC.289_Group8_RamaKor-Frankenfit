@@ -35,3 +35,8 @@ In the root folder, launch the application with the following command:
 ```
 .\.venv\Scripts\python.exe -m frontend.main
 ```
+
+If you get a `ModuleNotFoundError`, you can install all the required modules with the following command:
+```
+python -m pip install -r requirements.txt
+```
