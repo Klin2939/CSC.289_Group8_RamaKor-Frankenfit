@@ -76,25 +76,25 @@ def text_entries_in(widget):
     ]
 
 
-def open_workout_filter(app):
+def open_workout_filter(ui_app):
     find_widget(
-        app.frames["WorkoutPage"],
+        ui_app.frames["WorkoutPage"],
         frontend_main.ttk.Button,
         "Filter Workouts",
     ).invoke()
-    app.update()
-    return widgets_of_type(app, tk.Toplevel)[0]
+    ui_app.update()
+    return widgets_of_type(ui_app, tk.Toplevel)[0]
 
 
-def fill_workout_form(app, workout_date):
+def fill_workout_form(ui_app, workout_date):
     dropdowns = widgets_of_type(
-        app.frames["WorkoutPage"],
+        ui_app.frames["WorkoutPage"],
         frontend_main.ttk.Combobox,
     )
     dropdowns[0].set("Bench Press")
     dropdowns[1].set("Chest")
     weight, reps = widgets_of_type(
-        app.frames["WorkoutPage"],
+        ui_app.frames["WorkoutPage"],
         tk.Spinbox,
     )
     weight.delete(0, tk.END)
@@ -103,7 +103,7 @@ def fill_workout_form(app, workout_date):
     reps.insert(0, "8")
     date_entry = next(
         entry
-        for entry in widgets_of_type(app.frames["WorkoutPage"], tk.Entry)
+        for entry in widgets_of_type(ui_app.frames["WorkoutPage"], tk.Entry)
         if int(entry.cget("width")) == 10
     )
     date_entry.delete(0, tk.END)
@@ -111,7 +111,7 @@ def fill_workout_form(app, workout_date):
 
 
 @pytest.fixture(scope="module")
-def app():
+def ui_app():
     try:
         application = frontend_main.MainApplication()
     except TclError as exc:
@@ -136,17 +136,17 @@ def app():
     application.destroy()
 
 
-def reset_login(app):
-    app.current_user = None
-    app.show_frame("LoginPage")
-    email_entry, password_entry = entries_in(app.frames["LoginPage"])
+def reset_login(ui_app):
+    ui_app.current_user = None
+    ui_app.show_frame("LoginPage")
+    email_entry, password_entry = entries_in(ui_app.frames["LoginPage"])
     email_entry.delete(0, tk.END)
     password_entry.delete(0, tk.END)
     return email_entry, password_entry
 
 
 # Verify the Login page opens first and rejects empty email and password fields.
-def test_app_starts_on_login_and_rejects_empty_credentials(app, monkeypatch):
+def test_app_starts_on_login_and_rejects_empty_credentials(ui_app, monkeypatch):
     warnings = []
     monkeypatch.setattr(
         frontend_main.messagebox,
@@ -154,19 +154,19 @@ def test_app_starts_on_login_and_rejects_empty_credentials(app, monkeypatch):
         lambda *args: warnings.append(args),
     )
 
-    assert app.current_page == "LoginPage"
+    assert ui_app.current_page == "LoginPage"
 
-    login_button = find_widget(app.frames["LoginPage"], tk.Button, "Log in")
+    login_button = find_widget(ui_app.frames["LoginPage"], tk.Button, "Log in")
     login_button.invoke()
 
-    assert app.current_page == "LoginPage"
-    assert app.current_user is None
+    assert ui_app.current_page == "LoginPage"
+    assert ui_app.current_user is None
     assert warnings and warnings[0][0] == "Missing Info"
 
 
 # Verify invalid credentials on the Login page do not open the homepage.
-def test_login_failure_stays_on_login_screen(app, monkeypatch):
-    email_entry, password_entry = reset_login(app)
+def test_login_failure_stays_on_login_screen(ui_app, monkeypatch):
+    email_entry, password_entry = reset_login(ui_app)
     errors = []
     monkeypatch.setattr(
         frontend_main.messagebox,
@@ -181,16 +181,16 @@ def test_login_failure_stays_on_login_screen(app, monkeypatch):
 
     email_entry.insert(0, "person@example.com")
     password_entry.insert(0, "wrong-password")
-    find_widget(app.frames["LoginPage"], tk.Button, "Log in").invoke()
+    find_widget(ui_app.frames["LoginPage"], tk.Button, "Log in").invoke()
 
-    assert app.current_page == "LoginPage"
-    assert app.current_user is None
+    assert ui_app.current_page == "LoginPage"
+    assert ui_app.current_user is None
     assert errors and errors[0][0] == "Login Failed"
 
 
 # Verify valid Login credentials open the homepage with the user's welcome message.
-def test_successful_login_transitions_to_homepage(app, monkeypatch):
-    email_entry, password_entry = reset_login(app)
+def test_successful_login_transitions_to_homepage(ui_app, monkeypatch):
+    email_entry, password_entry = reset_login(ui_app)
     monkeypatch.setattr(
         frontend_main.messagebox,
         "showinfo",
@@ -211,149 +211,149 @@ def test_successful_login_transitions_to_homepage(app, monkeypatch):
 
     email_entry.insert(0, "person@example.com")
     password_entry.insert(0, "correct-password")
-    find_widget(app.frames["LoginPage"], tk.Button, "Log in").invoke()
+    find_widget(ui_app.frames["LoginPage"], tk.Button, "Log in").invoke()
 
-    assert app.current_page == "HomePage"
-    assert app.current_user == {
+    assert ui_app.current_page == "HomePage"
+    assert ui_app.current_user == {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    assert app.frames["HomePage"].welcome_label.cget("text") == "Welcome, Test User!"
+    assert ui_app.frames["HomePage"].welcome_label.cget("text") == "Welcome, Test User!"
     assert password_entry.get() == ""
 
 
 # Verify Login opens registration and the registration page can return to Login.
-def test_create_account_returns_to_login(app):
-    _, password_entry = reset_login(app)
+def test_create_account_returns_to_login(ui_app):
+    _, password_entry = reset_login(ui_app)
     password_entry.insert(0, "temporary-password")
     find_widget(
-        app.frames["LoginPage"],
+        ui_app.frames["LoginPage"],
         tk.Button,
         "Create account",
     ).invoke()
 
-    assert app.current_page == "RegisterPage"
+    assert ui_app.current_page == "RegisterPage"
 
     find_widget(
-        app.frames["RegisterPage"],
+        ui_app.frames["RegisterPage"],
         frontend_main.ttk.Button,
         "Back to Login",
     ).invoke()
 
-    assert app.current_page == "LoginPage"
+    assert ui_app.current_page == "LoginPage"
     assert password_entry.get() == ""
 
 
 # Verify homepage navigation to Calorie Tracker, return Home, and logout.
-def test_homepage_calorie_navigation_and_logout(app, monkeypatch):
+def test_homepage_calorie_navigation_and_logout(ui_app, monkeypatch):
     monkeypatch.setattr(
         frontend_main.Meal_Model,
         "Get_Meals",
         lambda user_id: (True, []),
     )
-    app.current_user = {
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("HomePage")
-    app.update()
+    ui_app.show_frame("HomePage")
+    ui_app.update()
 
     calorie_card_title = find_widget(
-        app.frames["HomePage"],
+        ui_app.frames["HomePage"],
         tk.Label,
         "Calorie Tracker",
     )
     calorie_card_title.event_generate("<Button-1>")
-    app.update()
+    ui_app.update()
 
-    assert app.current_page == "CaloriePage"
+    assert ui_app.current_page == "CaloriePage"
     assert find_widget(
-        app.frames["CaloriePage"],
+        ui_app.frames["CaloriePage"],
         frontend_main.ttk.Label,
         "Calorie Tracker",
     )
 
     find_widget(
-        app.frames["CaloriePage"],
+        ui_app.frames["CaloriePage"],
         frontend_main.ttk.Button,
         "Home",
     ).invoke()
-    assert app.current_page == "HomePage"
+    assert ui_app.current_page == "HomePage"
 
-    find_widget(app.frames["HomePage"], frontend_main.ttk.Button, "Logout").invoke()
-    assert app.current_page == "LoginPage"
-    assert app.current_user is None
+    find_widget(ui_app.frames["HomePage"], frontend_main.ttk.Button, "Logout").invoke()
+    assert ui_app.current_page == "LoginPage"
+    assert ui_app.current_user is None
 
 
 # Verify the homepage redirects to Login when no user is signed in.
-def test_homepage_redirects_to_login_without_user(app):
-    reset_login(app)
-    app.show_frame("HomePage")
+def test_homepage_redirects_to_login_without_user(ui_app):
+    reset_login(ui_app)
+    ui_app.show_frame("HomePage")
 
-    assert app.current_page == "LoginPage"
-    assert app.current_user is None
+    assert ui_app.current_page == "LoginPage"
+    assert ui_app.current_user is None
 
 
 # Verify the homepage opens the Workout Planner and its filter controls.
-def test_homepage_workout_card_opens_workout_planner(app):
-    app.current_user = {
+def test_homepage_workout_card_opens_workout_planner(ui_app):
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("HomePage")
+    ui_app.show_frame("HomePage")
 
     workout_card_title = find_widget(
-        app.frames["HomePage"],
+        ui_app.frames["HomePage"],
         tk.Label,
         "Workout Planner",
     )
     workout_card_title.event_generate("<Button-1>")
 
-    assert app.current_page == "WorkoutPage"
+    assert ui_app.current_page == "WorkoutPage"
     assert find_widget(
-        app.frames["WorkoutPage"],
+        ui_app.frames["WorkoutPage"],
         frontend_main.ttk.Label,
         "Workout Planner",
     )
     assert find_widget(
-        app.frames["WorkoutPage"],
+        ui_app.frames["WorkoutPage"],
         frontend_main.ttk.Button,
         "Filter Workouts",
     )
     exercise_dropdown = widgets_of_type(
-        app.frames["WorkoutPage"],
+        ui_app.frames["WorkoutPage"],
         frontend_main.ttk.Combobox,
     )[0]
     assert exercise_dropdown["values"] == ("Bench Press", "Squat")
 
     find_widget(
-        app.frames["WorkoutPage"],
+        ui_app.frames["WorkoutPage"],
         frontend_main.ttk.Button,
         "Home",
     ).invoke()
-    assert app.current_page == "HomePage"
+    assert ui_app.current_page == "HomePage"
 
 
 # Verify the Meal Progress card opens the page and shows its setup controls.
-def test_homepage_progress_card_opens_progress_page(app):
-    app.current_user = {
+def test_homepage_progress_card_opens_progress_page(ui_app):
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("HomePage")
+    ui_app.show_frame("HomePage")
     find_widget(
-        app.frames["HomePage"],
+        ui_app.frames["HomePage"],
         tk.Label,
         "Meal Progress",
     ).event_generate("<Button-1>")
-    app.update()
+    ui_app.update()
 
-    progress_page = app.frames["ProgressPage"]
-    assert app.current_page == "ProgressPage"
+    progress_page = ui_app.frames["ProgressPage"]
+    assert ui_app.current_page == "ProgressPage"
     find_widget(
         progress_page,
         frontend_main.ttk.Label,
@@ -377,11 +377,11 @@ def test_homepage_progress_card_opens_progress_page(app):
         frontend_main.ttk.Button,
         "Home",
     ).invoke()
-    assert app.current_page == "HomePage"
+    assert ui_app.current_page == "HomePage"
 
 
 # Verify workout filters combine name, type, weight, and reps.
-def test_workout_filter_combines_name_type_weight_and_reps(app, monkeypatch):
+def test_workout_filter_combines_name_type_weight_and_reps(ui_app, monkeypatch):
     workouts = [
         {
             "workout_name": "Bench Press",
@@ -415,15 +415,15 @@ def test_workout_filter_combines_name_type_weight_and_reps(app, monkeypatch):
         "showinfo",
         lambda *args, **kwargs: None,
     )
-    app.current_user = {
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("WorkoutPage")
-    app.update()
+    ui_app.show_frame("WorkoutPage")
+    ui_app.update()
 
-    dialog = open_workout_filter(app)
+    dialog = open_workout_filter(ui_app)
     filter_entries = text_entries_in(dialog)
     filter_entries[0].insert(0, "bench")
     type_filter = widgets_of_type(dialog, frontend_main.ttk.Combobox)[0]
@@ -436,7 +436,7 @@ def test_workout_filter_combines_name_type_weight_and_reps(app, monkeypatch):
     find_widget(dialog, frontend_main.ttk.Button, "Apply Filter").invoke()
 
     workout_list = widgets_of_type(
-        app.frames["WorkoutPage"],
+        ui_app.frames["WorkoutPage"],
         tk.Listbox,
     )[0]
     assert workout_list.size() == 1
@@ -447,7 +447,7 @@ def test_workout_filter_combines_name_type_weight_and_reps(app, monkeypatch):
 
 
 # Verify workouts exactly on minimum and maximum weight/reps limits are included.
-def test_workout_filter_includes_exact_numeric_boundaries(app, monkeypatch):
+def test_workout_filter_includes_exact_numeric_boundaries(ui_app, monkeypatch):
     workouts = [
         {
             "workout_name": "Bench Press",
@@ -488,15 +488,15 @@ def test_workout_filter_includes_exact_numeric_boundaries(app, monkeypatch):
         "showinfo",
         lambda *args, **kwargs: None,
     )
-    app.current_user = {
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("WorkoutPage")
-    app.update()
+    ui_app.show_frame("WorkoutPage")
+    ui_app.update()
 
-    dialog = open_workout_filter(app)
+    dialog = open_workout_filter(ui_app)
     filter_entries = text_entries_in(dialog)
     type_filter = widgets_of_type(dialog, frontend_main.ttk.Combobox)[0]
     type_filter.set("Chest")
@@ -508,7 +508,7 @@ def test_workout_filter_includes_exact_numeric_boundaries(app, monkeypatch):
     find_widget(dialog, frontend_main.ttk.Button, "Apply Filter").invoke()
 
     workout_list = widgets_of_type(
-        app.frames["WorkoutPage"],
+        ui_app.frames["WorkoutPage"],
         tk.Listbox,
     )[0]
     assert workout_list.size() == 2
@@ -517,7 +517,7 @@ def test_workout_filter_includes_exact_numeric_boundaries(app, monkeypatch):
 
 
 # Verify Show All Workouts ignores entered filters and reloads the full list.
-def test_workout_filter_show_all_ignores_limits(app, monkeypatch):
+def test_workout_filter_show_all_ignores_limits(ui_app, monkeypatch):
     workouts = [
         {
             "workout_name": "Bench Press",
@@ -544,15 +544,15 @@ def test_workout_filter_show_all_ignores_limits(app, monkeypatch):
         "showinfo",
         lambda *args, **kwargs: None,
     )
-    app.current_user = {
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("WorkoutPage")
-    app.update()
+    ui_app.show_frame("WorkoutPage")
+    ui_app.update()
 
-    dialog = open_workout_filter(app)
+    dialog = open_workout_filter(ui_app)
     filter_entries = text_entries_in(dialog)
     filter_entries[0].insert(0, "does not match")
     filter_entries[1].insert(0, "invalid")
@@ -568,7 +568,7 @@ def test_workout_filter_show_all_ignores_limits(app, monkeypatch):
     ).invoke()
 
     workout_list = widgets_of_type(
-        app.frames["WorkoutPage"],
+        ui_app.frames["WorkoutPage"],
         tk.Listbox,
     )[0]
     assert workout_list.size() == 2
@@ -583,7 +583,7 @@ def test_workout_filter_show_all_ignores_limits(app, monkeypatch):
     [(1, 2, "9", "4"), (3, 4, "2.5", "")],
 )
 def test_workout_filter_rejects_invalid_limits(
-    app,
+    ui_app,
     monkeypatch,
     minimum_index,
     maximum_index,
@@ -596,15 +596,15 @@ def test_workout_filter_rejects_invalid_limits(
         "showwarning",
         lambda *args, **kwargs: warnings.append(args),
     )
-    app.current_user = {
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("WorkoutPage")
-    app.update()
+    ui_app.show_frame("WorkoutPage")
+    ui_app.update()
 
-    dialog = open_workout_filter(app)
+    dialog = open_workout_filter(ui_app)
     filter_entries = text_entries_in(dialog)
     filter_entries[minimum_index].insert(0, minimum)
     filter_entries[maximum_index].insert(0, maximum)
@@ -618,7 +618,7 @@ def test_workout_filter_rejects_invalid_limits(
 
 
 # Verify workout API errors are shown without closing the filter dialog.
-def test_workout_filter_keeps_dialog_open_when_loading_fails(app, monkeypatch):
+def test_workout_filter_keeps_dialog_open_when_loading_fails(ui_app, monkeypatch):
     errors = []
     monkeypatch.setattr(
         frontend_main.Workout_Model,
@@ -630,14 +630,14 @@ def test_workout_filter_keeps_dialog_open_when_loading_fails(app, monkeypatch):
         "showerror",
         lambda *args, **kwargs: errors.append(args),
     )
-    app.current_user = {
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("WorkoutPage")
-    app.update()
-    dialog = open_workout_filter(app)
+    ui_app.show_frame("WorkoutPage")
+    ui_app.update()
+    dialog = open_workout_filter(ui_app)
 
     find_widget(dialog, frontend_main.ttk.Button, "Apply Filter").invoke()
 
@@ -648,7 +648,7 @@ def test_workout_filter_keeps_dialog_open_when_loading_fails(app, monkeypatch):
 
 
 # Verify the workout form submits the selected exercise, type, weight, reps, and date.
-def test_workout_form_submits_selected_workout_data(app, monkeypatch):
+def test_workout_form_submits_selected_workout_data(ui_app, monkeypatch):
     saved_workouts = []
     monkeypatch.setattr(
         frontend_main.Workout_Model,
@@ -663,19 +663,19 @@ def test_workout_form_submits_selected_workout_data(app, monkeypatch):
         "showinfo",
         lambda *args, **kwargs: None,
     )
-    app.current_user = {
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("WorkoutPage")
-    app.update()
+    ui_app.show_frame("WorkoutPage")
+    ui_app.update()
     workout_day = frontend_main.date.today().isoformat()
-    fill_workout_form(app, workout_day)
+    fill_workout_form(ui_app, workout_day)
 
     find_widget(
-        app.frames["WorkoutPage"],
-        tk.Button,
+        ui_app.frames["WorkoutPage"],
+        frontend_main.ttk.Button,
         "Add Workout",
     ).invoke()
 
@@ -692,7 +692,7 @@ def test_workout_form_submits_selected_workout_data(app, monkeypatch):
 
 
 # Verify valid leap-day dates are accepted by the workout form.
-def test_workout_form_accepts_leap_day(app, monkeypatch):
+def test_workout_form_accepts_leap_day(ui_app, monkeypatch):
     saved_workouts = []
     monkeypatch.setattr(
         frontend_main.Workout_Model,
@@ -707,18 +707,18 @@ def test_workout_form_accepts_leap_day(app, monkeypatch):
         "showinfo",
         lambda *args, **kwargs: None,
     )
-    app.current_user = {
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("WorkoutPage")
-    app.update()
-    fill_workout_form(app, "2024-02-29")
+    ui_app.show_frame("WorkoutPage")
+    ui_app.update()
+    fill_workout_form(ui_app, "2024-02-29")
 
     find_widget(
-        app.frames["WorkoutPage"],
-        tk.Button,
+        ui_app.frames["WorkoutPage"],
+        frontend_main.ttk.Button,
         "Add Workout",
     ).invoke()
 
@@ -727,7 +727,7 @@ def test_workout_form_accepts_leap_day(app, monkeypatch):
 
 
 # Verify the current form requires a workout type even though the API allows None.
-def test_workout_form_requires_type_selection(app, monkeypatch):
+def test_workout_form_requires_type_selection(ui_app, monkeypatch):
     warnings = []
     saved_workouts = []
     monkeypatch.setattr(
@@ -740,22 +740,22 @@ def test_workout_form_requires_type_selection(app, monkeypatch):
         "showwarning",
         lambda *args, **kwargs: warnings.append(args),
     )
-    app.current_user = {
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("WorkoutPage")
-    app.update()
-    fill_workout_form(app, frontend_main.date.today().isoformat())
+    ui_app.show_frame("WorkoutPage")
+    ui_app.update()
+    fill_workout_form(ui_app, frontend_main.date.today().isoformat())
     widgets_of_type(
-        app.frames["WorkoutPage"],
+        ui_app.frames["WorkoutPage"],
         frontend_main.ttk.Combobox,
     )[1].set("")
 
     find_widget(
-        app.frames["WorkoutPage"],
-        tk.Button,
+        ui_app.frames["WorkoutPage"],
+        frontend_main.ttk.Button,
         "Add Workout",
     ).invoke()
 
@@ -773,7 +773,7 @@ def test_workout_form_requires_type_selection(app, monkeypatch):
     ],
 )
 def test_workout_form_rejects_invalid_or_future_date(
-    app,
+    ui_app,
     monkeypatch,
     workout_date,
 ):
@@ -789,18 +789,18 @@ def test_workout_form_rejects_invalid_or_future_date(
         "showerror",
         lambda *args, **kwargs: errors.append(args),
     )
-    app.current_user = {
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("WorkoutPage")
-    app.update()
-    fill_workout_form(app, workout_date)
+    ui_app.show_frame("WorkoutPage")
+    ui_app.update()
+    fill_workout_form(ui_app, workout_date)
 
     find_widget(
-        app.frames["WorkoutPage"],
-        tk.Button,
+        ui_app.frames["WorkoutPage"],
+        frontend_main.ttk.Button,
         "Add Workout",
     ).invoke()
 
@@ -818,7 +818,7 @@ def test_workout_form_rejects_invalid_or_future_date(
     ],
 )
 def test_workout_form_handles_empty_or_unavailable_exercises(
-    app,
+    ui_app,
     monkeypatch,
     exercise_result,
 ):
@@ -844,22 +844,22 @@ def test_workout_form_handles_empty_or_unavailable_exercises(
         "showwarning",
         lambda *args, **kwargs: errors.append(args),
     )
-    app.current_user = {
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("WorkoutPage")
-    app.update()
+    ui_app.show_frame("WorkoutPage")
+    ui_app.update()
     dropdowns = widgets_of_type(
-        app.frames["WorkoutPage"],
+        ui_app.frames["WorkoutPage"],
         frontend_main.ttk.Combobox,
     )
     if exercise_result[0]:
         assert not dropdowns[0]["values"]
     dropdowns[1].set("Chest")
     weight, reps = widgets_of_type(
-        app.frames["WorkoutPage"],
+        ui_app.frames["WorkoutPage"],
         tk.Spinbox,
     )
     weight.delete(0, tk.END)
@@ -868,8 +868,8 @@ def test_workout_form_handles_empty_or_unavailable_exercises(
     reps.insert(0, "8")
 
     find_widget(
-        app.frames["WorkoutPage"],
-        tk.Button,
+        ui_app.frames["WorkoutPage"],
+        frontend_main.ttk.Button,
         "Add Workout",
     ).invoke()
 
@@ -878,7 +878,7 @@ def test_workout_form_handles_empty_or_unavailable_exercises(
 
 
 # Verify Calorie Tracker filters meals by name and macro range.
-def test_calorie_tracker_filters_meals(app, monkeypatch):
+def test_calorie_tracker_filters_meals(ui_app, monkeypatch):
     monkeypatch.setattr(
         frontend_main.Meal_Model,
         "Get_Meals",
@@ -907,22 +907,22 @@ def test_calorie_tracker_filters_meals(app, monkeypatch):
         "showinfo",
         lambda *args, **kwargs: None,
     )
-    app.current_user = {
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("CaloriePage")
-    app.update()
+    ui_app.show_frame("CaloriePage")
+    ui_app.update()
 
     find_widget(
-        app.frames["CaloriePage"],
+        ui_app.frames["CaloriePage"],
         frontend_main.ttk.Button,
         "Filter Meals",
     ).invoke()
-    app.update()
+    ui_app.update()
 
-    dialog = widgets_of_type(app, tk.Toplevel)[0]
+    dialog = widgets_of_type(ui_app, tk.Toplevel)[0]
     filter_entries = text_entries_in(dialog)
     filter_entries[0].insert(0, "chicken")
     filter_entries[1].insert(0, "40")
@@ -931,13 +931,13 @@ def test_calorie_tracker_filters_meals(app, monkeypatch):
 
     find_widget(dialog, frontend_main.ttk.Button, "Apply Filter").invoke()
 
-    meal_list = widgets_of_type(app.frames["CaloriePage"], tk.Listbox)[0]
+    meal_list = widgets_of_type(ui_app.frames["CaloriePage"], tk.Listbox)[0]
     assert meal_list.size() == 1
     assert meal_list.get(0).startswith("Chicken Bowl")
 
 
 # Verify Calorie Tracker submits the meal name and macro spinbox values.
-def test_calorie_tracker_adds_meal_from_form(app, monkeypatch):
+def test_calorie_tracker_adds_meal_from_form(ui_app, monkeypatch):
     saved_meals = []
     monkeypatch.setattr(
         frontend_main.Meal_Model,
@@ -967,17 +967,17 @@ def test_calorie_tracker_adds_meal_from_form(app, monkeypatch):
         "showinfo",
         lambda *args, **kwargs: None,
     )
-    app.current_user = {
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("CaloriePage")
+    ui_app.show_frame("CaloriePage")
 
-    meal_name = entries_in(app.frames["CaloriePage"])[0]
+    meal_name = entries_in(ui_app.frames["CaloriePage"])[0]
     meal_name.insert(0, "Chicken Bowl")
     carbs, protein, fat = widgets_of_type(
-        app.frames["CaloriePage"],
+        ui_app.frames["CaloriePage"],
         tk.Spinbox,
     )
     for entry, amount in ((carbs, "45"), (protein, "30"), (fat, "10")):
@@ -985,8 +985,8 @@ def test_calorie_tracker_adds_meal_from_form(app, monkeypatch):
         entry.insert(0, amount)
 
     find_widget(
-        app.frames["CaloriePage"],
-        tk.Button,
+        ui_app.frames["CaloriePage"],
+        frontend_main.ttk.Button,
         "Add Meal",
     ).invoke()
 
@@ -999,35 +999,35 @@ def test_calorie_tracker_adds_meal_from_form(app, monkeypatch):
             "fat": 10.0,
         }
     ]
-    meal_list = widgets_of_type(app.frames["CaloriePage"], tk.Listbox)[0]
+    meal_list = widgets_of_type(ui_app.frames["CaloriePage"], tk.Listbox)[0]
     assert meal_list.size() == 1
     assert meal_list.get(0).startswith("Chicken Bowl")
 
 
 # Verify Calorie Tracker rejects an invalid nutrient range without closing filters.
-def test_calorie_tracker_filter_rejects_reversed_range(app, monkeypatch):
+def test_calorie_tracker_filter_rejects_reversed_range(ui_app, monkeypatch):
     warnings = []
     monkeypatch.setattr(
         frontend_main.messagebox,
         "showwarning",
         lambda *args, **kwargs: warnings.append(args),
     )
-    app.current_user = {
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("CaloriePage")
-    app.update()
+    ui_app.show_frame("CaloriePage")
+    ui_app.update()
 
     find_widget(
-        app.frames["CaloriePage"],
+        ui_app.frames["CaloriePage"],
         frontend_main.ttk.Button,
         "Filter Meals",
     ).invoke()
-    app.update()
+    ui_app.update()
 
-    dialog = widgets_of_type(app, tk.Toplevel)[0]
+    dialog = widgets_of_type(ui_app, tk.Toplevel)[0]
     filter_entries = text_entries_in(dialog)
     filter_entries[1].insert(0, "50")
     filter_entries[2].insert(0, "10")
@@ -1050,7 +1050,7 @@ def test_calorie_tracker_filter_rejects_reversed_range(app, monkeypatch):
     ],
 )
 def test_calorie_tracker_filter_rejects_invalid_calorie_limits(
-    app,
+    ui_app,
     monkeypatch,
     minimum,
     maximum,
@@ -1061,21 +1061,21 @@ def test_calorie_tracker_filter_rejects_invalid_calorie_limits(
         "showwarning",
         lambda *args, **kwargs: warnings.append(args),
     )
-    app.current_user = {
+    ui_app.current_user = {
         "user_id": 7,
         "name": "Test User",
         "email": "person@example.com",
     }
-    app.show_frame("CaloriePage")
-    app.update()
+    ui_app.show_frame("CaloriePage")
+    ui_app.update()
 
     find_widget(
-        app.frames["CaloriePage"],
+        ui_app.frames["CaloriePage"],
         frontend_main.ttk.Button,
         "Filter Meals",
     ).invoke()
-    app.update()
-    dialog = widgets_of_type(app, tk.Toplevel)[0]
+    ui_app.update()
+    dialog = widgets_of_type(ui_app, tk.Toplevel)[0]
     filter_entries = text_entries_in(dialog)
     filter_entries[7].insert(0, minimum)
     filter_entries[8].insert(0, maximum)

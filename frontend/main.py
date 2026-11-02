@@ -594,12 +594,12 @@ class CaloriePage(tk.Frame):
         header = tk.Frame(self)
         header.pack(side="top", fill="x")
 
-        logout_button = ttk.Button(header, text="Logout   ", image=self.logout_icon, compound="right",
-                                   command=lambda: self.controller.logout())
+        logout_button = ttk.Button(header, text="Logout ", image=self.logout_icon, compound="right",
+                                   width=0, padding=(2,2), command=lambda: self.controller.logout())
         logout_button.pack(side="right", pady=10, padx=10)
 
-        home_button = ttk.Button(header, text="   Home", image=self.home_icon, compound="left",
-                                   command=lambda: self.controller.show_frame("HomePage"))
+        home_button = ttk.Button(header, text=" Home", image=self.home_icon, compound="left",
+                                            width=0, padding=(2,2), command=lambda: controller.show_frame("HomePage"))
         home_button.pack(side="left", pady=10, padx=10)
 
         # Create the main content area with a welcome message and info cards
@@ -645,12 +645,14 @@ class CaloriePage(tk.Frame):
 
         Mealcard.pack(pady=10)
         
-        tk.Button(Mealcard, text="Add Meal", image=self.add_meal_icon, compound="left", command=add_meal).pack(pady=5)
+        ttk.Button(Mealcard, text=" Add Meal", image=self.add_meal_icon, compound="left", width=0, padding=(2,2), command=add_meal).pack(pady=5)
         
         listbox = tk.Listbox(Mealcard, width=50, height=8)
-        listbox.pack(pady=(8, 5))
+        listbox.pack(pady=(8, 2))
         
-        tk.Button(Mealcard, text="   Refresh", image=self.refresh_icon, compound="left", command=load_meals).pack(pady=5)
+        refresh_button = ttk.Button(Mealcard, text=" Refresh", image=self.refresh_icon, compound="left", width=0, padding=(2,2), command=load_meals)
+
+        refresh_button.pack(pady=5)
 
         self.on_show = load_meals
 
@@ -828,23 +830,29 @@ class ProgressPage(tk.Frame):
 
         self.home_icon = tk.PhotoImage(file="frontend/assets/home.png")
         self.logout_icon = tk.PhotoImage(file="frontend/assets/logout.png")
+        self.refresh_icon = tk.PhotoImage(file="frontend/assets/refresh.png")
+        self.save_icon = tk.PhotoImage(file="frontend/assets/save.png")
 
         header = tk.Frame(self)
         header.pack(side="top", fill="x")
         ttk.Button(
             header,
-            text="   Home",
+            text=" Home",
             image=self.home_icon,
             compound="left",
+            width=0,
+            padding=(2,2),
             command=lambda: controller.show_frame("HomePage")
-        ).pack(side="left", pady=8, padx=10)
+        ).pack(side="left", pady=10, padx=10)
         ttk.Button(
             header,
-            text="Logout   ",
+            text="Logout ",
             image=self.logout_icon,
             compound="right",
+            width=0,
+            padding=(2,2),
             command=controller.logout
-        ).pack(side="right", pady=8, padx=10)
+        ).pack(side="right", pady=10, padx=10)
 
         ttk.Label(
             self,
@@ -859,8 +867,9 @@ class ProgressPage(tk.Frame):
         self.goal_entry = ttk.Entry(goal_controls, width=12, textvariable=self.goal_text)
         self.goal_entry.pack(side="left", padx=4)
         ttk.Label(goal_controls, text="calories").pack(side="left", padx=(0, 8))
-        ttk.Button(goal_controls, text="Save Goal", command=add_milestone).pack(side="left", padx=4)
-        ttk.Button(goal_controls, text="Refresh", command=self.on_show).pack(side="left", padx=4)
+        ttk.Button(goal_controls, text=" Save Goal", image=self.save_icon, compound="left", width=0, padding=(2,2), command=add_milestone).pack(side="left", padx=4)
+        refresh_button = ttk.Button(goal_controls, text=" Refresh", image=self.refresh_icon, compound="left", width=0, padding=(2,2), command=self.on_show)
+        refresh_button.pack(side="left", padx=4)
 
         self.status = ttk.Label(self, text="")
         self.status.pack(pady=5)
@@ -1067,12 +1076,12 @@ class WorkoutPage(tk.Frame):
         header = tk.Frame(self)
         header.pack(side="top", fill="x")
 
-        logout_button = ttk.Button(header, text="Logout   ", image=self.logout_icon, compound="right",
-                                   command=lambda: self.controller.logout())
+        logout_button = ttk.Button(header, text="Logout ", image=self.logout_icon, compound="right",
+                                   width=0, padding=(2,2), command=lambda: self.controller.logout())
         logout_button.pack(side="right", pady=10, padx=10)
 
-        home_button = ttk.Button(header, text="   Home", image=self.home_icon, compound="left",
-                                                   command=lambda: controller.show_frame("HomePage"))
+        home_button = ttk.Button(header, text=" Home", image=self.home_icon, compound="left",
+                                            width=0, padding=(2,2), command=lambda: controller.show_frame("HomePage"))
         home_button.pack(side="left", pady=10, padx=10)
 
         # Create the main content area with a welcome message and info cards
@@ -1127,12 +1136,12 @@ class WorkoutPage(tk.Frame):
 
         Workoutcard.pack(pady=5)
         
-        tk.Button(Workoutcard, text="Add Workout", image=self.add_workout_icon, compound="left", command=add_workout).pack(pady=5)
+        ttk.Button(Workoutcard, text=" Add Workout", image=self.add_workout_icon, compound="left", width=0, padding=(2,2), command=add_workout).pack(pady=5)
         
         listbox = tk.Listbox(Workoutcard, width=50, height=6)
         listbox.pack(pady=(0, 5))
         
-        tk.Button(Workoutcard, text="   Refresh", image=self.refresh_icon, compound="left", command=load_workouts).pack(pady=5)
+        ttk.Button(Workoutcard, text="   Refresh", image=self.refresh_icon, compound="left", width=0, padding=(2,2), command=load_workouts).pack(pady=5)
 
         # Set the on_show method to load exercises and workouts when the page is shown
         self.on_show = on_show
@@ -1348,12 +1357,12 @@ class HomePage(tk.Frame):
         header = tk.Frame(self)
         header.pack(side="top", fill="x")
 
-        logout_button = ttk.Button(header, text="Logout   ", image=self.logout_icon, compound="right",
-                                   command=lambda: self.controller.logout())
+        logout_button = ttk.Button(header, text="Logout ", image=self.logout_icon, compound="right",
+                                   width=0, padding=(2,2), command=lambda: self.controller.logout())
         logout_button.pack(side="right", pady=10, padx=10)
 
-        home_button = ttk.Button(header, text="   Home", image=self.home_icon, compound="left",
-                                                   command=lambda: controller.show_frame("HomePage"))
+        home_button = ttk.Button(header, text=" Home", image=self.home_icon, compound="left",
+                                            width=0, padding=(2,2), command=lambda: controller.show_frame("HomePage"))
         home_button.pack(side="left", pady=10, padx=10)
 
         # Create the main content area with a welcome message and info cards
@@ -1367,9 +1376,9 @@ class HomePage(tk.Frame):
         def make_info_card(parent, Title, Description, command):
             card = tk.Frame(parent, bd=2, relief="groove", padx=10, pady=10)
             title_label = tk.Label(card, text=Title, font=("Helvetica", 14, "bold", "underline"))
-            title_label.pack(anchor="w")
-            description_label = tk.Label(card, text=Description, wraplength=400)
-            description_label.pack(anchor="w")
+            title_label.pack(anchor="center")
+            description_label = tk.Label(card, text=Description, wraplength=175, justify="center")
+            description_label.pack(anchor="center")
 
             # Save the original background color of the card
             normal_bg = card.cget("bg")
@@ -1417,17 +1426,17 @@ class HomePage(tk.Frame):
 
         # Configure the grid layout for the info cards
         for i in range(3):
-            Info_display.grid_columnconfigure(i, weight=1)
+            Info_display.grid_columnconfigure(i, weight=1, uniform="cards")
 
         # Create the info cards
         Calorie_Card = make_info_card(Info_display, "Calorie Tracker", "Track your daily calorie intake and monitor your progress.", lambda:controller.show_frame("CaloriePage"))
-        Calorie_Card.grid(row=0, column=0, padx=10, sticky="ew")
+        Calorie_Card.grid(row=0, column=0, padx=10, sticky="nsew")
 
         Workout_Card = make_info_card(Info_display, "Workout Planner", "Plan your workouts and stay on top of your fitness goals.", lambda:controller.show_frame("WorkoutPage"))
-        Workout_Card.grid(row=0, column=1, padx=10, sticky="ew")
+        Workout_Card.grid(row=0, column=1, padx=10, sticky="nsew")
 
         Progress_Card = make_info_card(Info_display, "Meal Progress", "Compare today's calories with your daily goal.", lambda:controller.show_frame("ProgressPage"))
-        Progress_Card.grid(row=0, column=2, padx=10, sticky="ew")
+        Progress_Card.grid(row=0, column=2, padx=10, sticky="nsew")
 
     # Greets the current signed user inside of the dashboard
     def on_show(self):
