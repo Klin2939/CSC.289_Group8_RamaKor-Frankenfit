@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from frontend.date_filter import date_range, match_date
 import tkinter as tk
 from tkinter import messagebox
 from tkinter import ttk
@@ -712,11 +713,30 @@ class CaloriePage(tk.Frame):
                 minimum.grid(row=row, column=1, padx=4, pady=4)
                 maximum.grid(row=row, column=2, padx=4, pady=4)
                 limits[nutrient] = (minimum, maximum)
-            ttk.Label(panel, 
-                      text="Leave fields blank for no limit. All filters apply together.").grid(row=6, column=0, columnspan=3, pady=8)
+
+            ttk.Label(panel, text="From (YYYY-MM-DD):").grid(row=6, column=0, sticky="w")
+
+            start_date_entry = ttk.Entry(panel, width=12)
+            start_date_entry.grid(row=6, column=1, columnspan=2, sticky="ew", pady=4)
+
+            ttk.Label(panel, text="Through (YYYY-MM-DD):").grid(row=7, column=0, sticky="w")
+
+            end_date_entry = ttk.Entry(panel, width=12)
+            end_date_entry.grid(row=7, column=1, columnspan=2, sticky="ew", pady=4)
+
+            ttk.Label(panel, text="Leave fields blank for no limit. All filters apply together.").grid(row=8, column=0, columnspan=3, pady=8)
 
             def apply_filter(show_all=False):
                 ranges = {}
+                start_date, end_date = None, None
+
+                if not show_all:
+                    try:
+                        start_date, end_date = date_range(start_date_entry.get(), end_date_entry.get())
+                    except ValueError as error:
+                        messagebox.showwarning("Invalid Date Filter", str(error), parent=dialog)
+                        return
+
                 if not show_all:
                     try:
                         for nutrient, entries in limits.items():
@@ -743,7 +763,16 @@ class CaloriePage(tk.Frame):
                     messagebox.showerror("Error", data, parent=dialog)
                     return
                 name = "" if show_all else name_entry.get()
-                matches = [meal for meal in data if meals_filter(meal, name, ranges)]
+                matches = [
+                    meal for meal in data 
+                    if meals_filter(meal, name, ranges)
+                    and match_date(
+                        meal.get("logged_at"),
+                        start_date,
+                        end_date,
+                        meal_timestamp=True
+                    )
+                ]
                 listbox.delete(0, tk.END)
                 for meal in matches:
                     meal_info = f"{meal['meal_name']} - Carbs: {meal['carbs']}, Protein: {meal['protein']}, Fat: {meal['fat']}"
@@ -752,7 +781,7 @@ class CaloriePage(tk.Frame):
                 dialog.destroy()
             # Buttons and keyboard actions
             buttons = ttk.Frame(panel)
-            buttons.grid(row=7, column=0, columnspan=3, pady=6)
+            buttons.grid(row=9, column=0, columnspan=3, pady=6)
             ttk.Button(buttons, text="Apply Filter", command=apply_filter).pack(side="left", padx=4)
             ttk.Button(buttons, text="Show All Meals", command=lambda: apply_filter(True)).pack(side="left", padx=4)
             ttk.Button(buttons, text="Cancel", command=dialog.destroy).pack(side="left", padx=4)
@@ -1199,15 +1228,33 @@ class WorkoutPage(tk.Frame):
                 maximum.grid(row=row, column=2, padx=4, pady=4)
                 limits[field] = (minimum, maximum)
 
-            ttk.Label(
-                panel,
-                text="Leave fields blank for no limit. All filters apply together."
-            ).grid(row=5, column=0, columnspan=3, pady=8)
+            # Filter by the workout's recorded date.
+            ttk.Label(panel, text="From (YYYY-MM-DD):").grid(row=5, column=0, sticky="w")
+
+            start_date_entry = ttk.Entry(panel, width=12)
+            start_date_entry.grid(row=5, column=1, columnspan=2, sticky="ew", pady=4)
+
+            ttk.Label(panel, text="Through (YYYY-MM-DD):").grid(row=6, column=0, sticky="w")
+
+            end_date_entry = ttk.Entry(panel, width=12)
+            end_date_entry.grid(row=6, column=1, columnspan=2, sticky="ew", pady=4)
+
+            ttk.Label(panel,text="Leave fields blank for no limit. All filters apply together.").grid(row=7, column=0, columnspan=3, pady=8)
 
             def apply_filter(show_all=False):
                 ranges = {}
-                # Validates whole-number limits
+                # Weight allows decimals, reps require whole numbers
                 # Blank fields mean no restriction
+
+                start_date, end_date = None, None
+
+                if not show_all:
+                    try:
+                        start_date, end_date = date_range(start_date_entry.get(), end_date_entry.get())
+                    except ValueError as error:
+                        messagebox.showwarning("Invalid Date Filter", str(error), parent=dialog)
+                        return
+
                 if not show_all:
                     try:
                         for field, entries in limits.items():
@@ -1249,6 +1296,11 @@ class WorkoutPage(tk.Frame):
                     if workout_matches_filter(
                         workout, name, ranges, selected_type
                     )
+                    and match_date(
+                        workout.get("workout_date"),
+                        start_date,
+                        end_date
+                    )
                 ]
 
                 listbox.delete(0, tk.END)
@@ -1271,7 +1323,7 @@ class WorkoutPage(tk.Frame):
 
             # Keyboard shortcuts
             buttons = ttk.Frame(panel)
-            buttons.grid(row=6, column=0, columnspan=3, pady=6)
+            buttons.grid(row=8, column=0, columnspan=3, pady=6)
             ttk.Button(buttons, text="Apply Filter", command=apply_filter).pack(side="left", padx=4)
             ttk.Button(buttons, text="Show All Workouts", command=lambda: apply_filter(True)).pack(side="left", padx=4)
             ttk.Button(buttons, text="Cancel", command=dialog.destroy).pack(side="left", padx=4)
