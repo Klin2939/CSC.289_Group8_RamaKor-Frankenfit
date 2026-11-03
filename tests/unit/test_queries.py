@@ -1,4 +1,6 @@
 import sqlite3
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -29,7 +31,8 @@ def test_user_and_meal_queries_use_schema(database):
 		45.0,
 		10.0,
 	)
-	assert queries.calculate_calories(user_id, meals[0][6][:10]) == 390.0
+	local_day = datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+	assert queries.calculate_calories(user_id, local_day) == 390.0
 
 
 # Verify workout history, personal records, and milestone progress.
