@@ -1,16 +1,16 @@
 # FrankenFit Test Report
 
-**Date:** 2026-10-25
-**Status:** Test suite passes through Sprint 3
+**Date:** 2026-11-03
+**Status:** Full test suite passes after PRs #33–#37
 
 ## Test Summary
 
 | Test group | Location | Result |
 |---|---|---:|
-| Unit tests | `tests/unit/` | 16 passed |
-| E2E tests | `tests/e2e/` | 28 passed |
-| UI tests | `tests/ui/` | 27 passed |
-| **Total** |  | **71 passed** |
+| Unit tests | `tests/unit/` | 40 passed |
+| E2E tests | `tests/e2e/` | 39 passed |
+| UI tests | `tests/ui/` | 30 passed |
+| **Total** |  | **109 passed** |
 
 ## How To Run
 
@@ -48,6 +48,9 @@ The UI suite runs on a Windows runner.
 - Database constraints and cascade deletion
 - Workout type column creation and migration of existing workout logs
 - Workout model payloads, exercise/workout retrieval, save responses, and request failures
+- Calorie-goal lookup, carry-forward behavior, and Eastern Time daylight-saving boundaries
+- Date-range parsing, open-ended bounds, inclusive matching, and local-day conversion for meal timestamps
+- Daily calorie graph sorting, running totals, skipped invalid records, goal lines, and invalid-goal rejection
 
 ### End-to-end tests
 
@@ -69,8 +72,13 @@ The UI suite runs on a Windows runner.
 - Rejection of zero, negative, boolean, and invalid-type weight/reps values
 - Rejection of workouts referencing unknown users or exercises
 - Acceptance of a blank workout type by the API
+- Saving and retrieving calorie goals through the milestone model and API
+- Daily calorie progress response shape and totals
+- Meal calorie history retrieval for an Eastern Time date range
+- Rejection of invalid calorie goals and malformed, missing, or reversed calorie date ranges
 
-The e2e tests start a temporary Flask server and use an isolated SQLite database. No manually running Flask server is required.
+The e2e tests start a temporary Flask server and use an isolated SQLite database.
+No manually running Flask server is required.
 
 ### UI tests
 
@@ -89,22 +97,20 @@ The e2e tests start a temporary Flask server and use an isolated SQLite database
 - Workout date validation for leap days, impossible dates, and future dates
 - Empty/unavailable exercise options block submission without an API dialog
 - Inclusive workout weight/reps filter boundaries
+- Inclusive workout date filtering
 - Calorie range filtering with inclusive boundaries and negative, non-numeric,
   or reversed-limit rejection
-- Meal Progress dashboard navigation, goal-entry and action-button visibility,
-  progress placeholder, and return-to-Home navigation
+- Inclusive meal date filtering by the computer's local date
+- Meal Progress dashboard navigation, goal saving, graph updates after saving,
+  refresh after new meal data, and return-to-Home navigation
 
 The UI suite is in `tests/ui/` and runs separately from API E2E tests. It
 requires a graphical desktop and has its own Windows GitHub Actions job.
-The Meal Progress controls are UI scaffolding only; goal persistence,
-refresh behavior, and graph display are not implemented or covered by tests.
+The UI tests mock API calls; goal persistence and API behavior are exercised by
+the e2e tests.
 
 ## Manual Testing
 
-Manual API, Postman, and Tkinter frontend instructions are documented in
+Manual API, date-filter, graph, visual styling, and Tkinter frontend checks are
+listed in
 [`MANUAL_TESTING.md`](MANUAL_TESTING.md).
-
-## Future Testing
-
-- Add tests for Meal Progress goal saving, data refresh, and graph display if
-  those behaviors are implemented.

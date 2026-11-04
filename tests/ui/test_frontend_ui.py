@@ -1,5 +1,5 @@
 import tkinter as tk
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from tkinter import TclError
 
 import pytest
@@ -31,6 +31,11 @@ def mock_meal_api(monkeypatch):
                 {"exercise_id": 2, "exercise_name": "Squat"},
             ],
         ),
+    )
+    monkeypatch.setattr(
+        frontend_main.Milestone_Model,
+        "Get_Calorie_Goal",
+        lambda user_id, day=None: (True, None),
     )
 
 
@@ -380,6 +385,65 @@ def test_homepage_progress_card_opens_progress_page(ui_app):
     assert ui_app.current_page == "HomePage"
 
 
+# Verify saving and refreshing calorie progress updates the displayed graph.
+def test_progress_page_saves_goal_and_refreshes_meals(ui_app, monkeypatch):
+    saved_goals = []
+    meals = []
+    monkeypatch.setattr(
+        frontend_main.Milestone_Model,
+        "Save_Calorie_Goal",
+        lambda model: (
+            saved_goals.append(model.get_caloriegoal_info())
+            or (True, "Calorie goal added successfully")
+        ),
+    )
+    monkeypatch.setattr(
+        frontend_main.Meal_Model,
+        "Get_Meals",
+        lambda user_id: (True, meals),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showinfo",
+        lambda *args, **kwargs: None,
+    )
+    ui_app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    ui_app.show_frame("ProgressPage")
+    progress_page = ui_app.frames["ProgressPage"]
+    progress_page.goal_entry.insert(0, "2000")
+
+    find_widget(
+        progress_page,
+        frontend_main.ttk.Button,
+        "Save Goal",
+    ).invoke()
+
+    assert saved_goals == [{"user_id": 7, "calorie_goal": 2000.0}]
+    assert progress_page.status.cget("text") == (
+        "Today: 0 kcal / 2000 kcal goal (0%)"
+    )
+
+    meals.append(
+        {
+            "logged_at": datetime.now().astimezone().isoformat(),
+            "calories": 500,
+        }
+    )
+    find_widget(
+        progress_page,
+        frontend_main.ttk.Button,
+        "Refresh",
+    ).invoke()
+
+    assert progress_page.status.cget("text") == (
+        "Today: 500 kcal / 2000 kcal goal (25%)"
+    )
+
+
 # Verify workout filters combine name, type, weight, and reps.
 def test_workout_filter_combines_name_type_weight_and_reps(ui_app, monkeypatch):
     workouts = [
@@ -514,6 +578,58 @@ def test_workout_filter_includes_exact_numeric_boundaries(ui_app, monkeypatch):
     assert workout_list.size() == 2
     assert "Weight: 100," in workout_list.get(0)
     assert "Weight: 110," in workout_list.get(1)
+
+
+# Verify workout date filters include only workouts in the selected range.
+def test_workout_filter_by_date(ui_app, monkeypatch):
+    today = date.today()
+    workouts = [
+        {
+            "workout_name": "Bench Press",
+            "weight": 100,
+            "workout_type": "Chest",
+            "reps": 8,
+            "workout_date": today.isoformat(),
+        },
+        {
+            "workout_name": "Squat",
+            "weight": 150,
+            "workout_type": "Legs",
+            "reps": 10,
+            "workout_date": (today - timedelta(days=1)).isoformat(),
+        },
+    ]
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Get_Workouts",
+        lambda user_id: (True, workouts),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showinfo",
+        lambda *args, **kwargs: None,
+    )
+    ui_app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    ui_app.show_frame("WorkoutPage")
+    ui_app.update()
+
+    dialog = open_workout_filter(ui_app)
+    filter_entries = text_entries_in(dialog)
+    filter_entries[5].insert(0, today.isoformat())
+    filter_entries[6].insert(0, today.isoformat())
+
+    find_widget(dialog, frontend_main.ttk.Button, "Apply Filter").invoke()
+
+    workout_list = widgets_of_type(
+        ui_app.frames["WorkoutPage"],
+        tk.Listbox,
+    )[0]
+    assert workout_list.size() == 1
+    assert workout_list.get(0).startswith("Bench Press")
 
 
 # Verify Show All Workouts ignores entered filters and reloads the full list.
@@ -934,6 +1050,74 @@ def test_calorie_tracker_filters_meals(ui_app, monkeypatch):
     meal_list = widgets_of_type(ui_app.frames["CaloriePage"], tk.Listbox)[0]
     assert meal_list.size() == 1
     assert meal_list.get(0).startswith("Chicken Bowl")
+
+
+# Verify meal date filters include meals on the selected local calendar day.
+def test_calorie_tracker_filters_meals_by_local_date(ui_app, monkeypatch):
+    today = date.today()
+    yesterday = today - timedelta(days=1)
+    local_timezone = datetime.now().astimezone().tzinfo
+    meals = [
+        {
+            "meal_name": "Today meal",
+            "carbs": 30,
+            "protein": 20,
+            "fat": 10,
+            "calories": 290,
+            "logged_at": datetime.combine(
+                today,
+                time(hour=12),
+                tzinfo=local_timezone,
+            ).isoformat(),
+        },
+        {
+            "meal_name": "Yesterday meal",
+            "carbs": 30,
+            "protein": 20,
+            "fat": 10,
+            "calories": 290,
+            "logged_at": datetime.combine(
+                yesterday,
+                time(hour=12),
+                tzinfo=local_timezone,
+            ).isoformat(),
+        },
+    ]
+    monkeypatch.setattr(
+        frontend_main.Meal_Model,
+        "Get_Meals",
+        lambda user_id: (True, meals),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showinfo",
+        lambda *args, **kwargs: None,
+    )
+    ui_app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    ui_app.show_frame("CaloriePage")
+    ui_app.update()
+
+    find_widget(
+        ui_app.frames["CaloriePage"],
+        frontend_main.ttk.Button,
+        "Filter Meals",
+    ).invoke()
+    ui_app.update()
+
+    dialog = widgets_of_type(ui_app, tk.Toplevel)[0]
+    filter_entries = text_entries_in(dialog)
+    filter_entries[9].insert(0, today.isoformat())
+    filter_entries[10].insert(0, today.isoformat())
+
+    find_widget(dialog, frontend_main.ttk.Button, "Apply Filter").invoke()
+
+    meal_list = widgets_of_type(ui_app.frames["CaloriePage"], tk.Listbox)[0]
+    assert meal_list.size() == 1
+    assert meal_list.get(0).startswith("Today meal")
 
 
 # Verify Calorie Tracker submits the meal name and macro spinbox values.

@@ -1,7 +1,9 @@
 import sqlite3
 import sys
 import threading
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 import requests
@@ -15,6 +17,7 @@ sys.path.insert(0, str(BACKEND_ROOT.resolve()))
 from api.app import app
 from database import queries
 from backend.models import Meal as meal_model
+from backend.models import Milestones as milestone_model
 from backend.models import User as user_model
 from backend.models import Workout as workout_model
 
@@ -54,6 +57,11 @@ def running_api(tmp_path, monkeypatch):
     )
     monkeypatch.setattr(
         workout_model,
+        "BASE_URL",
+        f"http://127.0.0.1:{server.server_port}",
+    )
+    monkeypatch.setattr(
+        milestone_model,
         "BASE_URL",
         f"http://127.0.0.1:{server.server_port}",
     )
@@ -491,3 +499,114 @@ def test_workout_api_accepts_blank_optional_type(
     saved_workouts = queries.get_user_workouts(registered_frontend_user)
     assert len(saved_workouts) == 1
     assert saved_workouts[0]["workout_type"] == ""
+
+
+def test_calorie_goal_model_and_progress_api_round_trip(
+    registered_frontend_user,
+):
+    day = datetime.now(ZoneInfo("America/New_York")).date()
+    milestone = milestone_model.Milestone_Model(
+        user_id=registered_frontend_user,
+        calorie_goal=2000,
+    )
+
+    success, message = milestone.Save_Calorie_Goal()
+
+    assert success is True
+    assert message == "Calorie goal added successfully"
+    assert milestone_model.Milestone_Model.Get_Calorie_Goal(
+        registered_frontend_user,
+        day,
+    ) == (True, 2000.0)
+
+    response = requests.get(
+        f"{milestone_model.BASE_URL}/calorie-progress/{registered_frontend_user}",
+        params={"start_date": day.isoformat(), "end_date": day.isoformat()},
+        timeout=10,
+    )
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {
+            "date": day.isoformat(),
+            "calories_consumed": 0,
+            "calorie_goal": 2000.0,
+        }
+    ]
+
+
+def test_meal_calorie_history_api_returns_meals_for_eastern_day(
+    running_api,
+    registered_frontend_user,
+):
+    meal_id = queries.add_meal(
+        registered_frontend_user,
+        "Late-night meal",
+        20,
+        50,
+        10,
+    )
+    with sqlite3.connect(running_api) as connection:
+        connection.execute(
+            "UPDATE meal_log SET logged_at = ? WHERE meal_id = ?",
+            ("2026-10-26 03:56:26", meal_id),
+        )
+
+    response = requests.get(
+        f"{milestone_model.BASE_URL}/meal-calorie-history/{registered_frontend_user}",
+        params={"start_date": "2026-10-25", "end_date": "2026-10-25"},
+        timeout=10,
+    )
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {
+            "meal_id": meal_id,
+            "meal_name": "Late-night meal",
+            "calories": 370.0,
+            "logged_at": "2026-10-26 03:56:26",
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "params"),
+    [
+        ("calorie-progress", {"start_date": "not-a-date", "end_date": "2026-10-25"}),
+        ("calorie-progress", {"start_date": "2026-10-26", "end_date": "2026-10-25"}),
+        ("meal-calorie-history", {"start_date": "2026-10-25"}),
+        ("meal-calorie-history", {"start_date": "2026-10-26", "end_date": "2026-10-25"}),
+        ("meal-calorie-history", {"start_date": "not-a-date", "end_date": "2026-10-25"}),
+    ],
+)
+def test_calorie_endpoints_reject_invalid_date_ranges(
+    registered_frontend_user,
+    endpoint,
+    params,
+):
+    response = requests.get(
+        f"{milestone_model.BASE_URL}/{endpoint}/{registered_frontend_user}",
+        params=params,
+        timeout=10,
+    )
+
+    assert response.status_code == 400
+    assert "error" in response.json()
+
+
+@pytest.mark.parametrize("calorie_goal", [0, -1, True, "2000"])
+def test_calorie_goal_api_rejects_invalid_values(
+    registered_frontend_user,
+    calorie_goal,
+):
+    response = requests.post(
+        f"{milestone_model.BASE_URL}/calorie-goals",
+        json={
+            "user_id": registered_frontend_user,
+            "calorie_goal": calorie_goal,
+        },
+        timeout=10,
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "calorie_goal must be a positive number"

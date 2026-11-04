@@ -26,12 +26,17 @@ second time does not create duplicate tables or remove existing rows.
    the calculated calories are 390.
 4. Request the user's meals and today's calorie total. Confirm that the meal
    appears and the total is 390 calories.
-5. Add an exercise and two workout logs on different dates. Confirm that the
+5. Add a calorie goal, then request calorie progress for a range of dates.
+   Confirm that each returned date has a calorie total and that the newest goal
+   carries forward.
+6. Request meal calorie history for a date range. Confirm that meals near
+   midnight are grouped by their America/New_York calendar date.
+7. Add an exercise and two workout logs on different dates. Confirm that the
    exercise list is alphabetized, history is newest first, and the personal
    record is the highest weight.
-6. Add an exercise milestone. Confirm that progress starts at 0% and updates
+8. Add an exercise milestone. Confirm that progress starts at 0% and updates
    when a workout reaches a higher weight.
-7. Try a workout with zero weight or reps, and a milestone with a zero target.
+9. Try a workout with zero weight or reps, and a milestone with a zero target.
    Confirm that SQLite rejects each invalid value.
 
 Run the query checks with a temporary database so manual testing does not alter
@@ -44,9 +49,10 @@ of 80%.
 ```powershell
 cd ..
 @'
-from datetime import date
+from datetime import datetime
 from pathlib import Path
 import sqlite3
+from zoneinfo import ZoneInfo
 
 from backend.database import queries
 
@@ -62,7 +68,8 @@ print("Created user:", user_id)
 print("Found user:", queries.get_user_by_email("john@example.com"))
 queries.add_meal(user_id, "Chicken bowl", 30, 45, 10)
 print("Meals:", queries.get_meal_info(user_id))
-print("Today's calories:", queries.calculate_calories(user_id, date.today().isoformat()))
+eastern_today = datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+print("Today's calories:", queries.calculate_calories(user_id, eastern_today))
 exercise_id = queries.add_exercise("Bench press")
 queries.add_workout_log(user_id, exercise_id, 100, 8, "2026-09-17")
 queries.add_workout_log(user_id, exercise_id, 120, 5, "2026-09-18")
@@ -111,13 +118,21 @@ With the app open and signed in, verify the following frontend behavior:
 4. Select **Show All Meals** to restore the full list, then close the filter
    dialog.
 5. Select the homepage's **Meal Progress** card. Confirm the Daily Calorie
-   Progress page opens and shows a daily calorie goal entry, **Save Goal** and
-   **Refresh** buttons, and a Today's Progress placeholder panel. Confirm
+   Progress page opens. Enter a positive calorie goal and select **Save Goal**;
+   confirm the goal is saved and the target line and progress text update.
+   Select **Refresh** after adding a meal and confirm the total and graph
+   update. Try a zero or negative goal and confirm it is rejected. Confirm
    **Home** returns to the dashboard and **Logout** returns to Login.
-   These controls are UI scaffolding only; goal saving, refreshing progress,
-   and graph display are not implemented.
 6. Select **Workout Planner** and confirm it opens the Workout Planner page
    with its exercise and workout controls. **Home** returns to the dashboard.
+7. Open **Filter Meals** and **Filter Workouts** and apply a date range along
+   with a name or nutrient/workout filter. Confirm the selected dates are
+   inclusive, a blank date field leaves that boundary open, and invalid or
+   reversed dates show a warning without closing the filter dialog. Use each
+   page's **Show All** action to restore the full list.
+8. Review the dashboard and tracker pages visually: cards remain readable,
+   Home/Logout controls align, and the Save Goal, Refresh, Add Meal, and
+   Add Workout buttons display their icons without clipping.
 
 ## API checks
 
@@ -156,7 +171,23 @@ curl.exe -X POST http://127.0.0.1:5000/login `
 curl.exe -X POST http://127.0.0.1:5000/login `
    -H "Content-Type: application/json" `
    -d '{"email":"unknown@example.com","password":"testpass"}'
+
+$localDate = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId((Get-Date), "Eastern Standard Time").ToString("yyyy-MM-dd")
+$tomorrow = ([datetime]::ParseExact($localDate, "yyyy-MM-dd", $null)).AddDays(1).ToString("yyyy-MM-dd")
+
+curl.exe -X POST http://127.0.0.1:5000/calorie-goals `
+   -H "Content-Type: application/json" `
+   -d '{"user_id":1,"calorie_goal":2000}'
+
+curl.exe "http://127.0.0.1:5000/calorie-progress/1?start_date=$localDate&end_date=$localDate"
+
+curl.exe "http://127.0.0.1:5000/meal-calorie-history/1?start_date=$localDate&end_date=$localDate"
+
+curl.exe "http://127.0.0.1:5000/calorie-progress/1?start_date=$tomorrow&end_date=$localDate"
 ```
+
+Replace `1` with the user ID returned by registration. The calorie endpoints
+interpret calendar dates in America/New_York time.
 
 Expected results:
 
@@ -169,3 +200,10 @@ Expected results:
 | Login command with `testpass` | `200` and the user details |
 | Login command with `wrongpass` | `401` with an invalid-credentials error |
 | Login command with `unknown@example.com` | `401` with an invalid-credentials error |
+| `POST /calorie-goals` with a positive goal | `201` and the saved goal |
+| `GET /calorie-progress/{user_id}` with a valid range | `200` and one progress row per date, including calories and goal |
+| `GET /meal-calorie-history/{user_id}` with a valid range | `200` and matching meals in timestamp order |
+| Calorie progress request with reversed dates | `400` and a date-range error |
+
+Also try a goal of `0` and a malformed or incomplete date range; each should
+return `400` without changing the saved goal or meal history.
