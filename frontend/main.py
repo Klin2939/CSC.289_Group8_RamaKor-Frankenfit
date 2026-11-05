@@ -27,7 +27,7 @@ class MainApplication(tk.Tk):
         self.current_user = None
         self.frames = {}
 
-        for Page in (LoginPage, RegisterPage, HomePage, WorkoutPage, CaloriePage, ProgressPage):
+        for Page in (LoginPage, RegisterPage, HomePage, WorkoutPage, CaloriePage, CalorieProgressPage):
             page_name = Page.__name__
             frame = Page(parent=container, controller=self)
             self.frames[page_name] = frame
@@ -793,7 +793,7 @@ class CaloriePage(tk.Frame):
 
         ttk.Button(header, text="Filter Meals", image=self.filter_icon, compound="left", command=meal_filter_open).pack(side="left", pady=10, padx=10)
 
-class ProgressPage(tk.Frame):
+class CalorieProgressPage(tk.Frame):
     def __init__(self, parent, controller):
         super().__init__(parent)
         self.controller = controller
@@ -1343,6 +1343,52 @@ class WorkoutPage(tk.Frame):
         # Button to open the filter window
         ttk.Button(header, text="Filter Workouts", image=self.filter_icon, compound="left", command=open_workout_filter).pack(side="left", pady=10, padx=10)
 
+class WorkoutProgressPage(tk.Frame):
+    def __init__(self, parent, controller):
+        super().__init__(parent)
+        self.controller = controller
+
+        self.home_icon = tk.PhotoImage(file="frontend/assets/home.png")
+        self.logout_icon = tk.PhotoImage(file="frontend/assets/logout.png")
+
+        header = tk.Frame(self)
+        header.pack(side="top", fill="x")
+        ttk.Button(
+            header,
+            text="   Home",
+            image=self.home_icon,
+            compound="left",
+            command=lambda: controller.show_frame("HomePage")
+        ).pack(side="left", pady=8, padx=10)
+        ttk.Button(
+            header,
+            text="Logout   ",
+            image=self.logout_icon,
+            compound="right",
+            command=controller.logout
+        ).pack(side="right", pady=8, padx=10)
+
+        ttk.Label(
+            self,
+            text="Weekly Workout Progress",
+            font=("Lucida Console", 20, "bold")
+        ).pack(pady=(0, 8))
+
+        goal_controls = ttk.Frame(self)
+        goal_controls.pack(pady=(0, 5))
+        ttk.Label(goal_controls, text="Daily calorie goal:").pack(side="left", padx=(0, 6))
+        self.goal_text = tk.StringVar()
+        self.goal_entry = ttk.Entry(goal_controls, width=12, textvariable=self.goal_text)
+        self.goal_entry.pack(side="left", padx=4)
+        ttk.Label(goal_controls, text="calories").pack(side="left", padx=(0, 8))
+        ttk.Button(goal_controls, text="Save Goal", ).pack(side="left", padx=4)
+        ttk.Button(goal_controls, text="Refresh", ).pack(side="left", padx=4)
+
+        self.status = ttk.Label(self, text="")
+        self.status.pack(pady=5)
+
+        progress_panel = ttk.LabelFrame(self, text="Today's Progress", padding=20)
+        progress_panel.pack(fill="both", expand=True, padx=24, pady=16)
 
 class HomePage(tk.Frame):
     def __init__(self, parent, controller):
