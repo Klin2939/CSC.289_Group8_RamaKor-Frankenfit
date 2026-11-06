@@ -1376,11 +1376,13 @@ class WorkoutProgressPage(tk.Frame):
 
         goal_controls = ttk.Frame(self)
         goal_controls.pack(pady=(0, 5))
-        ttk.Label(goal_controls, text="Daily calorie goal:").pack(side="left", padx=(0, 6))
+        Type_entry = ttk.Combobox(goal_controls, state="readonly", values=["Bench Press", "Squat", "Deadlift"], width=27)
+        Type_entry.pack(side="left", padx=(0, 6))
+        ttk.Label(goal_controls, text="Weight goal:").pack(side="left", padx=(0, 6))
         self.goal_text = tk.StringVar()
         self.goal_entry = ttk.Entry(goal_controls, width=12, textvariable=self.goal_text)
         self.goal_entry.pack(side="left", padx=4)
-        ttk.Label(goal_controls, text="calories").pack(side="left", padx=(0, 8))
+        ttk.Label(goal_controls, text="lbs").pack(side="left", padx=(0, 8))
         ttk.Button(goal_controls, text="Save Goal", ).pack(side="left", padx=4)
         ttk.Button(goal_controls, text="Refresh", ).pack(side="left", padx=4)
 
