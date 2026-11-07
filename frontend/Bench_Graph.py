@@ -1,93 +1,89 @@
 # Imports go here
 # Need Matplotlib for graphing, datetime for time manipulation, and math for checking if a number is finite
+from tkinter import ttk
 import matplotlib.pyplot as plt
 from datetime import datetime, time, timedelta, timezone
 import math
 
 
 # def funtion to grab time frame of the last 30 days from today. The function should return a list of dates in the format of YYYY-MM-DD.
-def Time_grabber():
+def date_range():
     today = datetime.now().date()
     last_30_days = [today - timedelta(days=i) for i in range(30)]
     return [day.isoformat() for day in last_30_days]
 
-# def a function that gets the weight lifted per day from a list of workouts. Each workout is a dictionary with keys "date" and "weight". 
-# The function should return a dictionary where the keys are dates and the values are the weight lifted on that date.
-def weight_per_day(workouts):
-    weight_dict = {}
-
+#Creates a estamated 1RM that takes in a weight and reps and returns the estimated 1RM using the Epley formula. The formula is 1RM = weight * (1 + reps/30). 
+def estimated_1RM(weight, reps):
+    if reps <= 0:
+        raise ValueError("Reps must be greater than zero.")
+    return weight * (1 + reps / 30)
+# Grabs the best 1RM per day or returns none if there is no data for that day. 
+def best_1RM_per_day(workouts, exercise_name):
+    best_1RM = {}
     for workout in workouts:
-        try:
-            date = workout["date"]
-            weight = float(workout["weight"])
+        if workout["exercise_name"] == exercise_name:
+            date = workout["workout_date"]
+            weight = workout["weight"]
+            reps = workout["reps"]
+            try:
+                one_rm = estimated_1RM(weight, reps)
+            except ValueError:
+                continue
+            if date not in best_1RM or one_rm > best_1RM[date]:
+                best_1RM[date] = one_rm
+    return best_1RM
 
-            if not math.isfinite(weight) or weight < 0:
-                raise ValueError("Invalid weight")
+#Create function that filters workouts by type and name then returns a list of workouts of that type. 
+def workout_filter(workouts, workout_type, exercise_name):
+    filtered_workouts = []
+    for workout in workouts:
+        if workout["workout_type"] == workout_type and workout["exercise_name"] == exercise_name:
+            filtered_workouts.append(workout)
+    return filtered_workouts
+# Validaes the goal value to ensure it is a finite number greater than zero. Returns None if the value is None.
+def valid_goal(value):
+    if value is None:
+        return None
+    value = float(value)
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError("Enter a finite weight goal greater than zero.")
+    return value
 
-        except (KeyError, TypeError, ValueError, OverflowError):
-            continue
-
-        if date in weight_dict:
-            weight_dict[date] += weight
-        else:
-            weight_dict[date] = weight
-
-
-    return weight_dict
-
-# def a funtion that gets weight for bench press goal from milestone model. 
-# The function should return the weight for bench press goal for a given user id. If the user id is not found, return None.
-def get_bench_goal():
-    from backend.models.Milestones import Milestones
-    success, goal = Milestones.Get_Bench_Goal() # needs
-    if success:
-        return goal
-    return None
-
-# def Bench_Graph(axes, workouts, goal=None, now=None):
-# Defines a function that creates a graph of the total weight lifted per day for bench press workouts over the corse of a month and comepares it to a goal weight. 
-# The function takes in the following parameters:
-def Bench_Graph(axes, workouts, goal=None, now=None):
+# def bench_graph
+def bench_graph(axes, workouts, exercise_name, goal=None):
     from matplotlib.dates import DateFormatter, DayLocator
 
-    goal = get_bench_goal()
-    weight_dict = weight_per_day(workouts)
-    times = Time_grabber()
-    weights = [weight_dict.get(day, 0) for day in times]
+    goal = valid_goal(goal)
+    best_1RM = best_1RM_per_day(workouts, exercise_name)
+    dates = sorted(best_1RM.keys())
+    one_rms = [best_1RM[date] for date in dates]
 
     axes.clear()
-    axes.plot(times, weights, label="Weight Lifted", color="blue")
-    
+    axes.plot(dates, one_rms, marker="o", label="Estimated 1RM")
     if goal is not None:
-        axes.axhline(y=goal, color="red", linestyle="--", label="Goal Weight")
-
-    axes.set_title("Bench Press Weight Progress (Last 30 Days)")
+        axes.axhline(y=goal, color="r", linestyle="--", label="Goal")
+    axes.set_title(f"{exercise_name} Estimated 1RM Over Time")
     axes.set_xlabel("Date")
-    axes.set_ylabel("Total Weight Lifted (lbs)")
+    axes.set_ylabel("Estimated 1RM (lbs)")
     axes.xaxis.set_major_locator(DayLocator(interval=3))
     axes.xaxis.set_major_formatter(DateFormatter("%Y-%m-%d"))
     axes.legend()
 
-
-# Class Bench_Graph:
-# Setup graph class to be imported into tkinter GUI. 
-# The class will take in a list of workouts and a goal weight and will create a graph of the total weight lifted per day for bench press workouts over the course of a month and compares it to a goal weight. 
+# Class bench_graph_widget:
+# Setup Class turning the graph into a tkinter widget. The class will have methods to update the graph with new data.
 # The class will have methods to update the graph with new data.
-class Bench_Graph:
-    def __init__(self, parent, workouts, goal=None):
-       from matplotlib.figure import Figure
-       from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+class bench_graph_widget(ttk.Frame):
+    def __init__(self, parent, workouts, exercise_name, goal=None):
+        super().__init__(parent)
+        from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+        from matplotlib.figure import Figure
 
-       self.figure = Figure(figsize=(6.5, 3.5), dpi=100, layout="constrained")
-       self.axes = self.figure.add_subplot(111)
+        self.figure = Figure(figsize=(6.5, 3.5), dpi=100, layout="constrained")
+        self.axes = self.figure.add_subplot(111)
+        self.canvas = FigureCanvasTkAgg(self.figure, master=self)
+        self.canvas.get_tk_widget().pack(fill="both", expand=True)
 
-       self.canvas = FigureCanvasTkAgg(self.figure, master=parent)
-       self.canvas.get_tk_widget().pack(fill="both", expand=True)
-
-    def update_graph(self):
-        Bench_Graph(self.axes, self.workouts, self.goal)
-        self.figure.tight_layout()
-
-    def clear_graph(self):
-        self.axes.clear()
-        self.figure.tight_layout()
+        self.workouts = workouts
+        self.exercise_name = exercise_name
+        self.goal = goal
+        self.update_graph()
