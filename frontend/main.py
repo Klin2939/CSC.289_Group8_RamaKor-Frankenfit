@@ -1483,8 +1483,9 @@ class HomePage(tk.Frame):
         Workout_Card = make_info_card(Info_display, "Workout Planner", "Plan your workouts and stay on top of your fitness goals.", lambda:controller.show_frame("WorkoutPage"))
         Workout_Card.grid(row=0, column=1, padx=10, sticky="nsew")
 
-        Progress_Card = make_info_card(Info_display, "Meal Progress", "Compare today's calories with your daily goal.", lambda:controller.show_frame("CalorieProgressPage"))
-        Progress_Card.grid(row=0, column=2, padx=10, sticky="nsew")
+        CalorieProgress_Card = make_info_card(Info_display, "Meal Progress", "Compare today's calories with your daily goal.", lambda:controller.show_frame("CalorieProgressPage"))
+        CalorieProgress_Card.grid(row=0, column=2, padx=10, sticky="nsew")
+
 
     # Greets the current signed user inside of the dashboard
     def on_show(self):
