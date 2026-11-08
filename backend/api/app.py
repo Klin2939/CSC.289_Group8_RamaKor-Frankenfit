@@ -263,7 +263,26 @@ def get_all_workouts(user_id):
 
 @app.get("/workouts/<int:user_id>/exercises/<int:exercise_id>")
 def get_workout_history(user_id, exercise_id):
-    history = get_exercise_history(user_id, exercise_id)
+    # Get the optional date range from the URL
+    start_date = request.args.get("start_date")
+    end_date = request.args.get("end_date")
+
+    # Validate the dates if provided
+    try:
+        for date_string in (start_date, end_date):
+            if date_string is not None:
+                parsed_date = date.fromisoformat(date_string)
+                if parsed_date.isoformat() != date_string:
+                    raise ValueError
+    except ValueError:
+        return jsonify({"error": "Dates must be valid ISO dates (YYYY-MM-DD format)"}), 400
+
+    # Check that the start date is not after the end date
+    if start_date and end_date and start_date > end_date:
+        return jsonify({"error": "Start date cannot be after end date"}), 400
+
+    # Retrieve the workout history
+    history = get_exercise_history(user_id, exercise_id, start_date, end_date)
 
     workout_objects = []
 

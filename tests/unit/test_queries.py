@@ -186,4 +186,43 @@ def test_eastern_daylight_saving_transition():
 
 	assert bounds == ("2026-11-01 04:00:00", "2026-11-02 05:00:00")
 	                              
+
+# Verify that workout history can be filtered by date
+def test_exercise_history_date_filtering(database):
+    user_id = queries.create_user("Test User", "test@example.com", "hash")
+    exercise_id = queries.add_exercise("Bench press")
+
+    # Add workouts on three different dates
+    queries.add_workout_log(user_id, exercise_id, 100, 8, "2026-11-01")
+    queries.add_workout_log(user_id, exercise_id, 120, 6, "2026-11-05")
+    queries.add_workout_log(user_id, exercise_id, 140, 4, "2026-11-09")
+
+    # No dates: return every workout, newest first
+    assert queries.get_exercise_history(user_id, exercise_id) == [
+        (140.0, 4, "2026-11-09"),
+        (120.0, 6, "2026-11-05"),
+        (100.0, 8, "2026-11-01")
+    ]
+
+    # Both dates: return only workouts in the range
+    assert queries.get_exercise_history(
+        user_id, exercise_id, "2026-11-03", "2026-11-07"
+    ) == [
+        (120.0, 6, "2026-11-05")
+    ]
+
+    # Start date only
+    assert len(queries.get_exercise_history(
+        user_id, exercise_id, start_date="2026-11-05"
+    )) == 2
+
+    # End date only
+    assert len(queries.get_exercise_history(
+        user_id, exercise_id, end_date="2026-11-05"
+    )) == 2
+
+    # No workouts in the requested range
+    assert queries.get_exercise_history(
+        user_id, exercise_id, "2026-11-10", "2026-11-15"
+    ) == []
 	

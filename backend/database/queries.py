@@ -183,21 +183,34 @@ def get_user_workouts(user_id):
         connection.close()  # Ensure the connection is closed even if an error occurs.
 
 # Return a user's workout history for one exercise.
-def get_exercise_history(user_id, exercise_id):
+def get_exercise_history(user_id, exercise_id, start_date=None, end_date=None):
     connection = get_connection()
-    history = connection.execute(
-        """
-        SELECT weight, reps, workout_date
-        FROM workout_log
-        WHERE user_id = ? 
-        AND exercise_id = ?
-        ORDER BY workout_date DESC
-        """,
-        (user_id, exercise_id)
-    ).fetchall()
-    connection.close()
 
-    return history
+    try:
+        query = """
+            SELECT weight, reps, workout_date
+            FROM workout_log
+            WHERE user_id = ? 
+            AND exercise_id = ?
+        """
+        params = [user_id, exercise_id]
+
+        if start_date is not None:
+            query += " AND workout_date >= ?"
+            params.append(start_date)
+
+        if end_date is not None:
+            query += " AND workout_date <= ?"
+            params.append(end_date)
+
+        query += " ORDER BY workout_date DESC"
+
+        history = connection.execute(query, params).fetchall()
+
+        return history
+    
+    finally:
+        connection.close()  # Ensure the connection is closed even if an error occurs.
 
 # Return the highest recorded weight for one exercise.
 def get_exercise_pr(user_id, exercise_id):
