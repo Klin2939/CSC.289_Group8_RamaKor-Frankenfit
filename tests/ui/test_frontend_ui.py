@@ -357,28 +357,28 @@ def test_homepage_progress_card_opens_progress_page(ui_app):
     ).event_generate("<Button-1>")
     ui_app.update()
 
-    progress_page = ui_app.frames["ProgressPage"]
-    assert ui_app.current_page == "ProgressPage"
+    CalorieProgressPage = ui_app.frames["CalorieProgressPage"]
+    assert ui_app.current_page == "CalorieProgressPage"
     find_widget(
-        progress_page,
+        CalorieProgressPage,
         frontend_main.ttk.Label,
         "Daily Calorie Progress",
     )
     find_widget(
-        progress_page,
+        CalorieProgressPage,
         frontend_main.ttk.Button,
         "Save Goal",
     )
     find_widget(
-        progress_page,
+        CalorieProgressPage,
         frontend_main.ttk.Button,
         "Refresh",
     )
-    assert widgets_of_type(progress_page, frontend_main.ttk.Entry)
-    assert isinstance(progress_page.graph, frontend_main.CalorieGraph)
+    assert widgets_of_type(CalorieProgressPage, frontend_main.ttk.Entry)
+    assert isinstance(CalorieProgressPage.graph, frontend_main.CalorieGraph)
 
     find_widget(
-        progress_page,
+        CalorieProgressPage,
         frontend_main.ttk.Button,
         "Home",
     ).invoke()
@@ -412,18 +412,18 @@ def test_progress_page_saves_goal_and_refreshes_meals(ui_app, monkeypatch):
         "name": "Test User",
         "email": "person@example.com",
     }
-    ui_app.show_frame("ProgressPage")
-    progress_page = ui_app.frames["ProgressPage"]
-    progress_page.goal_entry.insert(0, "2000")
+    ui_app.show_frame("CalorieProgressPage")
+    CalorieProgressPage = ui_app.frames["CalorieProgressPage"]
+    CalorieProgressPage.goal_entry.insert(0, "2000")
 
     find_widget(
-        progress_page,
+        CalorieProgressPage,
         frontend_main.ttk.Button,
         "Save Goal",
     ).invoke()
 
     assert saved_goals == [{"user_id": 7, "calorie_goal": 2000.0}]
-    assert progress_page.status.cget("text") == (
+    assert CalorieProgressPage.status.cget("text") == (
         "Today: 0 kcal / 2000 kcal goal (0%)"
     )
 
@@ -434,12 +434,12 @@ def test_progress_page_saves_goal_and_refreshes_meals(ui_app, monkeypatch):
         }
     )
     find_widget(
-        progress_page,
+        CalorieProgressPage,
         frontend_main.ttk.Button,
         "Refresh",
     ).invoke()
 
-    assert progress_page.status.cget("text") == (
+    assert CalorieProgressPage.status.cget("text") == (
         "Today: 500 kcal / 2000 kcal goal (25%)"
     )
 
