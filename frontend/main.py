@@ -8,6 +8,7 @@ from backend.models.Meal import Meal_Model
 from backend.models.Workout import Workout_Model
 from backend.models.Milestones import Milestone_Model
 from frontend.calorie_graph import CalorieGraph, valid_goal
+from frontend.Deadlift_Graph import DeadliftGraph, valid_deadlift_goal
 from frontend.Squat_Graph import SquatGraph
 
 # Create the main window
@@ -1386,7 +1387,7 @@ class WorkoutProgressPage(tk.Frame):
         self.goal_entry.pack(side="left", padx=4)
         ttk.Label(goal_controls, text="lbs").pack(side="left", padx=(0, 8))
         ttk.Button(goal_controls, text="Save Goal", ).pack(side="left", padx=4)
-        ttk.Button(goal_controls, text="Refresh", command=self.refresh_squat_graph).pack(side="left", padx=4)
+        ttk.Button(goal_controls, text="Refresh", command=self.refresh_selected_graph).pack(side="left", padx=4)
 
         self.status = ttk.Label(self, text="")
         self.status.pack(pady=5)
@@ -1394,8 +1395,23 @@ class WorkoutProgressPage(tk.Frame):
         progress_panel = ttk.LabelFrame(self, text="Today's Progress", padding=20)
         progress_panel.pack(fill="both", expand=True, padx=24, pady=16)
 
+        self.deadlift_graph_frame = ttk.Frame(progress_panel)
         self.squat_graph = SquatGraph(progress_panel)
+        self.deadlift_graph = DeadliftGraph(self.deadlift_graph_frame)
         self.squat_graph.clear("Select Squat and Click Refresh.")
+        self.deadlift_graph.clear("Select Deadlift and click Refresh.")
+
+    def refresh_selected_graph(self):
+        if self.exercise_type.get() == "Deadlift":
+            self.squat_graph.canvas.get_tk_widget().pack_forget()
+            self.deadlift_graph_frame.pack(fill="both", expand=True)
+            self.refresh_deadlift_graph()
+            return
+
+        self.deadlift_graph_frame.pack_forget()
+        if not self.squat_graph.canvas.get_tk_widget().winfo_manager():
+            self.squat_graph.canvas.get_tk_widget().pack(fill="both", expand=True)
+        self.refresh_squat_graph()
 
     def refresh_squat_graph(self):
         user = self.controller.current_user
@@ -1445,11 +1461,51 @@ class WorkoutProgressPage(tk.Frame):
 
         self.status.config(text=text)
 
+    def refresh_deadlift_graph(self):
+        user = self.controller.current_user
+
+        if user is None:
+            self.deadlift_graph.clear("Please log in to view progress.")
+            self.status.config(text="")
+            return
+
+        goal_text = self.goal_text.get().strip()
+
+        try:
+            goal = float(goal_text) if goal_text else None
+            if goal is not None:
+                goal = valid_deadlift_goal(goal)
+        except (ValueError, OverflowError):
+            messagebox.showwarning(
+                "Invalid Goal",
+                "Enter a positive finite goal, or leave it blank."
+            )
+            return
+
+        self.deadlift_graph.clear("Loading deadlift workouts...")
+        self.status.config(text="")
+        success, data = Workout_Model.Get_Workouts(user_id=user["user_id"])
+
+        if not success:
+            self.deadlift_graph.clear("Unable to load workouts.")
+            self.status.config(text=str(data))
+            return
+
+        today_total, skipped = self.deadlift_graph.update(data, goal)
+        text = f"Today's total logged deadlift weight: {today_total:g} lbs"
+        if skipped:
+            text += f" | {skipped} invalid record(s) skipped."
+        self.status.config(text=text)
+
     def on_show(self):
         # Clears the previous account's graph and preview goal.
         self.goal_text.set("")
         self.status.config(text="")
+        self.deadlift_graph_frame.pack_forget()
+        if not self.squat_graph.canvas.get_tk_widget().winfo_manager():
+            self.squat_graph.canvas.get_tk_widget().pack(fill="both", expand=True)
         self.squat_graph.clear("Select Squat and click Refresh.")
+        self.deadlift_graph.clear("Select Deadlift and click Refresh.")
 
 class HomePage(tk.Frame):
     def __init__(self, parent, controller):
@@ -1545,6 +1601,8 @@ class HomePage(tk.Frame):
         CalorieProgress_Card = make_info_card(Info_display, "Meal Progress", "Compare today's calories with your daily goal.", lambda:controller.show_frame("CalorieProgressPage"))
         CalorieProgress_Card.grid(row=0, column=2, padx=10, sticky="nsew")
 
+        WorkoutProgress_Card = make_info_card(Info_display, "Workout Progress", "Track your squat and deadlift workout progress.", lambda:controller.show_frame("WorkoutProgressPage"))
+        WorkoutProgress_Card.grid(row=1, column=1, padx=10, pady=10, sticky="nsew")
 
     # Greets the current signed user inside of the dashboard
     def on_show(self):

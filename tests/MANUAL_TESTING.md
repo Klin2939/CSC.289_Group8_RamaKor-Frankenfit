@@ -125,12 +125,19 @@ With the app open and signed in, verify the following frontend behavior:
    **Home** returns to the dashboard and **Logout** returns to Login.
 6. Select **Workout Planner** and confirm it opens the Workout Planner page
    with its exercise and workout controls. **Home** returns to the dashboard.
-7. Open **Filter Meals** and **Filter Workouts** and apply a date range along
+7. Select the dashboard's **Workout Progress** card. Confirm the workout
+   progress page opens. Select **Deadlift**, enter an optional positive weight
+   goal, and select **Refresh**. Confirm the graph shows the daily sum of logged
+   deadlift weights for the last 30 days, includes a goal line when a goal is
+   set, and displays today's total below the graph. Try a zero or negative goal
+   and confirm it is rejected. Select **Squat** and refresh to confirm the
+   existing squat graph still appears.
+8. Open **Filter Meals** and **Filter Workouts** and apply a date range along
    with a name or nutrient/workout filter. Confirm the selected dates are
    inclusive, a blank date field leaves that boundary open, and invalid or
    reversed dates show a warning without closing the filter dialog. Use each
    page's **Show All** action to restore the full list.
-8. Review the dashboard and tracker pages visually: cards remain readable,
+9. Review the dashboard and tracker pages visually: cards remain readable,
    Home/Logout controls align, and the Save Goal, Refresh, Add Meal, and
    Add Workout buttons display their icons without clipping.
 

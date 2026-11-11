@@ -342,6 +342,30 @@ def test_homepage_workout_card_opens_workout_planner(ui_app):
     assert ui_app.current_page == "HomePage"
 
 
+# Verify the Workout Progress dashboard card opens the graph page.
+def test_homepage_workout_progress_card_opens_graph_page(ui_app):
+    ui_app.current_user = {
+        "user_id": 7,
+        "name": "Test User",
+        "email": "person@example.com",
+    }
+    ui_app.show_frame("HomePage")
+
+    find_widget(
+        ui_app.frames["HomePage"],
+        tk.Label,
+        "Workout Progress",
+    ).event_generate("<Button-1>")
+    ui_app.update()
+
+    assert ui_app.current_page == "WorkoutProgressPage"
+    find_widget(
+        ui_app.frames["WorkoutProgressPage"],
+        frontend_main.ttk.Label,
+        "Weekly Workout Progress",
+    )
+
+
 # Verify the Meal Progress card opens the page and shows its setup controls.
 def test_homepage_progress_card_opens_progress_page(ui_app):
     ui_app.current_user = {
@@ -383,6 +407,45 @@ def test_homepage_progress_card_opens_progress_page(ui_app):
         "Home",
     ).invoke()
     assert ui_app.current_page == "HomePage"
+
+
+# Verify the workout progress page loads the deadlift graph when selected.
+def test_workout_progress_page_refreshes_deadlift_graph(ui_app, monkeypatch):
+    today = date.today().isoformat()
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Get_Workouts",
+        lambda user_id: (
+            True,
+            [
+                {
+                    "workout_name": "Deadlift",
+                    "workout_date": today,
+                    "weight": 225,
+                    "reps": 5,
+                },
+            ],
+        ),
+    )
+    ui_app.current_user = {"user_id": 7}
+    ui_app.show_frame("WorkoutProgressPage")
+    page = ui_app.frames["WorkoutProgressPage"]
+    page.exercise_type.set("Deadlift")
+
+    find_widget(
+        page,
+        frontend_main.ttk.Button,
+        "Refresh",
+    ).invoke()
+
+    assert page.status.cget("text") == (
+        "Today's total logged deadlift weight: 225 lbs"
+    )
+    assert page.deadlift_graph.axes.get_title() == (
+        "Deadlift Progress - Last 30 Days"
+    )
+    assert page.deadlift_graph_frame.winfo_manager() == "pack"
+    assert page.squat_graph.canvas.get_tk_widget().winfo_manager() == ""
 
 
 # Verify saving and refreshing calorie progress updates the displayed graph.
