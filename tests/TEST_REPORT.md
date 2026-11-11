@@ -1,16 +1,16 @@
 # FrankenFit Test Report
 
-**Date:** 2026-11-03
-**Status:** Full test suite passes after PRs #33–#37
+**Date:** 2026-11-10
+**Status:** Full test suite passes
 
 ## Test Summary
 
 | Test group | Location | Result |
 |---|---|---:|
-| Unit tests | `tests/unit/` | 40 passed |
+| Unit tests | `tests/unit/` | 51 passed |
 | E2E tests | `tests/e2e/` | 39 passed |
-| UI tests | `tests/ui/` | 30 passed |
-| **Total** |  | **109 passed** |
+| UI tests | `tests/ui/` | 31 passed |
+| **Total** |  | **121 passed** |
 
 ## How To Run
 
@@ -51,6 +51,7 @@ The UI suite runs on a Windows runner.
 - Calorie-goal lookup, carry-forward behavior, and Eastern Time daylight-saving boundaries
 - Date-range parsing, open-ended bounds, inclusive matching, and local-day conversion for meal timestamps
 - Daily calorie graph sorting, running totals, skipped invalid records, goal lines, and invalid-goal rejection
+- Daily deadlift graph totals, 30-day date range, skipped invalid records, optional goal lines, and invalid-goal rejection
 
 ### End-to-end tests
 
@@ -103,6 +104,8 @@ No manually running Flask server is required.
 - Inclusive meal date filtering by the computer's local date
 - Meal Progress dashboard navigation, goal saving, graph updates after saving,
   refresh after new meal data, and return-to-Home navigation
+- Workout Progress dashboard-card navigation; Deadlift graph refresh, daily
+  total display, and separation from the existing squat graph
 
 The UI suite is in `tests/ui/` and runs separately from API E2E tests. It
 requires a graphical desktop and has its own Windows GitHub Actions job.
