@@ -362,7 +362,7 @@ def test_homepage_workout_progress_card_opens_graph_page(ui_app):
     find_widget(
         ui_app.frames["WorkoutProgressPage"],
         frontend_main.ttk.Label,
-        "Weekly Workout Progress",
+        "Workout Progress",
     )
 
 

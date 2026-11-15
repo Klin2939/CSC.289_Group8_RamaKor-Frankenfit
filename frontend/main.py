@@ -1352,27 +1352,33 @@ class WorkoutProgressPage(tk.Frame):
 
         self.home_icon = tk.PhotoImage(file="frontend/assets/home.png")
         self.logout_icon = tk.PhotoImage(file="frontend/assets/logout.png")
+        self.refresh_icon = tk.PhotoImage(file="frontend/assets/refresh.png")
+        self.save_icon = tk.PhotoImage(file="frontend/assets/save.png")
 
         header = tk.Frame(self)
         header.pack(side="top", fill="x")
         ttk.Button(
             header,
-            text="   Home",
+            text=" Home",
             image=self.home_icon,
             compound="left",
+            width=0,
+            padding=(2,2),
             command=lambda: controller.show_frame("HomePage")
-        ).pack(side="left", pady=8, padx=10)
+        ).pack(side="left", pady=10, padx=10)
         ttk.Button(
             header,
-            text="Logout   ",
+            text="Logout ",
             image=self.logout_icon,
             compound="right",
+            width=0,
+            padding=(2,2),
             command=controller.logout
-        ).pack(side="right", pady=8, padx=10)
+        ).pack(side="right", pady=10, padx=10)
 
         ttk.Label(
             self,
-            text="Weekly Workout Progress",
+            text="Workout Progress",
             font=("Lucida Console", 20, "bold")
         ).pack(pady=(0, 8))
 
@@ -1386,13 +1392,13 @@ class WorkoutProgressPage(tk.Frame):
         self.goal_entry = ttk.Entry(goal_controls, width=12, textvariable=self.goal_text)
         self.goal_entry.pack(side="left", padx=4)
         ttk.Label(goal_controls, text="lbs").pack(side="left", padx=(0, 8))
-        ttk.Button(goal_controls, text="Save Goal", ).pack(side="left", padx=4)
-        ttk.Button(goal_controls, text="Refresh", command=self.refresh_selected_graph).pack(side="left", padx=4)
+        ttk.Button(goal_controls, text=" Save Goal", image=self.save_icon, compound="left", width=0, padding=(2,2)).pack(side="left", padx=4)
+        ttk.Button(goal_controls, text="Refresh", image=self.refresh_icon, compound="left", width=0, padding=(2,2), command=self.refresh_selected_graph).pack(side="left", padx=4)
 
         self.status = ttk.Label(self, text="")
         self.status.pack(pady=5)
 
-        progress_panel = ttk.LabelFrame(self, text="Today's Progress", padding=20)
+        progress_panel = ttk.LabelFrame(self, text="Exercise Progress", padding=20)
         progress_panel.pack(fill="both", expand=True, padx=24, pady=16)
 
         self.deadlift_graph_frame = ttk.Frame(progress_panel)
@@ -1601,7 +1607,7 @@ class HomePage(tk.Frame):
         CalorieProgress_Card = make_info_card(Info_display, "Meal Progress", "Compare today's calories with your daily goal.", lambda:controller.show_frame("CalorieProgressPage"))
         CalorieProgress_Card.grid(row=0, column=2, padx=10, sticky="nsew")
 
-        WorkoutProgress_Card = make_info_card(Info_display, "Workout Progress", "Track your squat and deadlift workout progress.", lambda:controller.show_frame("WorkoutProgressPage"))
+        WorkoutProgress_Card = make_info_card(Info_display, "Workout Progress", "Track your strength gains and progress toward weight goals.", lambda:controller.show_frame("WorkoutProgressPage"))
         WorkoutProgress_Card.grid(row=1, column=1, padx=10, pady=10, sticky="nsew")
 
     # Greets the current signed user inside of the dashboard
