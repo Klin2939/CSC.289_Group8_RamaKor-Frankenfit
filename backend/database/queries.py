@@ -286,6 +286,30 @@ def get_milestone_progress(user_id, exercise_id):
         "percentage": (current / target) * 100
     }
 
+# Return the most recently saved goal for an exercise
+def get_workout_goal(user_id, exercise_id):
+    connection = get_connection()
+
+    try:
+        goal = connection.execute(
+            """
+            SELECT target_value
+            FROM milestones
+            WHERE user_id = ? AND exercise_id = ? AND milestone_type = 'exercise'
+            ORDER BY created_at DESC, milestone_id DESC
+            LIMIT 1
+            """,
+            (user_id, exercise_id)
+        ).fetchone()
+
+        if goal is None:
+            return None
+
+        return goal[0]
+
+    finally:
+        connection.close()  # Ensure the connection is closed even if an error occurs.
+
 def get_daily_calorie_goal(user_id, day):
     # Find the end of the requested local day in UTC
     _, end_utc = get_utc_day_bounds(day)

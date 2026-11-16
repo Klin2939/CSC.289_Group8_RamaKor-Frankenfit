@@ -16,7 +16,8 @@ from database.queries import (
     get_user_workouts,
     get_calorie_progress,
     add_milestone,
-    get_meal_calorie_history
+    get_meal_calorie_history,
+    get_workout_goal
 )
 
 app = Flask(__name__)
@@ -346,6 +347,61 @@ def create_calorie_goal():
         "milestone_id": milestone_id,
         "calorie_goal": calorie_goal
     }), 201
+
+@app.post("/workout-goals")
+def create_workout_goal():
+    data = request.get_json(silent=True) 
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "A JSON object is required"}), 400
+
+    user_id = data.get("user_id")
+    exercise_id = data.get("exercise_id")
+    workout_goal = data.get("workout_goal")
+
+    # Validate user ID
+    if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
+        return jsonify({"error": "user_id must be a positive integer"}), 400
+
+    # Validate exercise ID
+    if not isinstance(exercise_id, int) or isinstance(exercise_id, bool) or exercise_id <= 0:
+        return jsonify({"error": "exercise_id must be a positive integer"}), 400
+
+    # Validate workout goal
+    if (not isinstance(workout_goal, (int, float)) or isinstance(workout_goal, bool) or not math.isfinite(workout_goal) or workout_goal <= 0):
+        return jsonify({"error": "workout_goal must be a positive number"}), 400
+
+    # Save the workout goal
+    try:
+        milestone_id = add_milestone(user_id, "exercise", workout_goal, exercise_id)
+    except sqlite3.IntegrityError:
+        return jsonify({"error": "Unable to save workout goal. Check that the user and exercise exist and the data is valid."}), 400
+
+    return jsonify({
+        "message": "Workout goal added successfully",
+        "milestone_id": milestone_id,
+        "workout_goal": workout_goal,
+    }), 201
+
+@app.get("/workout-goals/<int:user_id>/exercises/<int:exercise_id>")
+def get_workout_goal_endpoint(user_id, exercise_id):
+    # Validate user ID
+    if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
+        return jsonify({"error": "user_id must be a positive integer"}), 400
+
+    # Validate exercise ID
+    if not isinstance(exercise_id, int) or isinstance(exercise_id, bool) or exercise_id <= 0:
+        return jsonify({"error": "exercise_id must be a positive integer"}), 400
+
+    # Retrieve the latest workout goal
+    goal = get_workout_goal(user_id, exercise_id)
+
+    return jsonify({
+        "user_id": user_id,
+        "exercise_id": exercise_id,
+        "workout_goal": goal
+    })
+    # Note: If no goal is found, the "workout_goal" will be None, which is acceptable; no error needed.
 
 @app.get("/meal-calorie-history/<int:user_id>")
 def get_meal_calorie_history_endpoint(user_id):
