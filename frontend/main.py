@@ -9,7 +9,8 @@ from backend.models.Workout import Workout_Model
 from backend.models.Milestones import Milestone_Model
 from frontend.calorie_graph import CalorieGraph, valid_goal
 from frontend.Deadlift_Graph import DeadliftGraph, valid_deadlift_goal
-from frontend.Squat_Graph import SquatGraph
+from frontend.Squat_Graph import SquatGraph, valid_squat_goal
+from frontend.Bench_Graph import (bench_graph_widget, valid_goal as valid_bench_goal)
 
 # Create the main window
 class MainApplication(tk.Tk):
@@ -1357,6 +1358,7 @@ class WorkoutProgressPage(tk.Frame):
 
         header = tk.Frame(self)
         header.pack(side="top", fill="x")
+
         ttk.Button(
             header,
             text=" Home",
@@ -1365,7 +1367,8 @@ class WorkoutProgressPage(tk.Frame):
             width=0,
             padding=(2,2),
             command=lambda: controller.show_frame("HomePage")
-        ).pack(side="left", pady=10, padx=10)
+        ).pack(side="left", pady=8, padx=10)
+
         ttk.Button(
             header,
             text="Logout ",
@@ -1378,140 +1381,221 @@ class WorkoutProgressPage(tk.Frame):
 
         ttk.Label(
             self,
-            text="Workout Progress",
+            text="Workout Progress - Last 30 Days",
             font=("Lucida Console", 20, "bold")
         ).pack(pady=(0, 8))
 
         goal_controls = ttk.Frame(self)
         goal_controls.pack(pady=(0, 5))
-        Type_entry = ttk.Combobox(goal_controls, state="readonly", values=["Bench Press", "Squat", "Deadlift"], width=27)
+
+        Type_entry = ttk.Combobox(
+            goal_controls,
+            state="readonly",
+            values=["Bench Press", "Squat", "Deadlift"],
+            width=27
+        )
         Type_entry.pack(side="left", padx=(0, 6))
         self.exercise_type = Type_entry
-        ttk.Label(goal_controls, text="Weight goal:").pack(side="left", padx=(0, 6))
+
+        self.goal_label = ttk.Label(
+            goal_controls,
+            text="Daily total goal:"
+        )
+        self.goal_label.pack(side="left", padx=(0, 6))
+
         self.goal_text = tk.StringVar()
-        self.goal_entry = ttk.Entry(goal_controls, width=12, textvariable=self.goal_text)
+        self.goal_entry = ttk.Entry(
+            goal_controls,
+            width=12,
+            textvariable=self.goal_text
+        )
         self.goal_entry.pack(side="left", padx=4)
-        ttk.Label(goal_controls, text="lbs").pack(side="left", padx=(0, 8))
-        ttk.Button(goal_controls, text=" Save Goal", image=self.save_icon, compound="left", width=0, padding=(2,2)).pack(side="left", padx=4)
-        ttk.Button(goal_controls, text="Refresh", image=self.refresh_icon, compound="left", width=0, padding=(2,2), command=self.refresh_selected_graph).pack(side="left", padx=4)
+
+        ttk.Label(
+            goal_controls,
+            text="lbs"
+        ).pack(side="left", padx=(0, 8))
+
+        ttk.Button(
+            goal_controls,
+            text="Preview Goal",
+            command=self.refresh_selected_graph
+        ).pack(side="left", padx=4)
+
+        ttk.Button(
+            goal_controls,
+            text="Refresh",
+            command=self.refresh_selected_graph
+        ).pack(side="left", padx=4)
 
         self.status = ttk.Label(self, text="")
         self.status.pack(pady=5)
 
-        progress_panel = ttk.LabelFrame(self, text="Exercise Progress", padding=20)
-        progress_panel.pack(fill="both", expand=True, padx=24, pady=16)
+        progress_panel = ttk.LabelFrame(
+            self,
+            text="Last 30 Days",
+            padding=20
+        )
+        progress_panel.pack(
+            fill="both",
+            expand=True,
+            padx=24,
+            pady=16
+        )
 
-        self.deadlift_graph_frame = ttk.Frame(progress_panel)
-        self.squat_graph = SquatGraph(progress_panel)
-        self.deadlift_graph = DeadliftGraph(self.deadlift_graph_frame)
-        self.squat_graph.clear("Select Squat and Click Refresh.")
-        self.deadlift_graph.clear("Select Deadlift and click Refresh.")
+        # Separate frames let us display one graph at a time
+        self.graph_frames = {
+            name: ttk.Frame(progress_panel)
+            for name in ("Bench Press", "Squat", "Deadlift")
+        }
+
+        self.squat_graph = SquatGraph(self.graph_frames["Squat"])
+        self.deadlift_graph = DeadliftGraph(self.graph_frames["Deadlift"])
+        self.bench_graph = bench_graph_widget(self.graph_frames["Bench Press"], [], "Barbell Bench Press")
+
+        self.bench_graph.pack(fill="both", expand=True)
+
+        self.graphs = {
+            "Squat": self.squat_graph,
+            "Deadlift": self.deadlift_graph,
+            "Bench Press": self.bench_graph
+        }
+
+        self.preview_goals = {}
+        self.selected_exercise = None
+        self.active_user_id = None
+
+        self.exercise_type.bind("<<ComboboxSelected>>", self.change_exercise)
+
+        ttk.Label(
+            self,
+            text=(
+                "Goals are previews only; "
+                "workout goal saving is not connected."
+            )
+        ).pack()
+
+    def change_exercise(self, event=None):
+        # Remembers each exercise's input without copying it to another lift
+        if self.selected_exercise is not None:
+            self.preview_goals[self.selected_exercise] = (self.goal_text.get())
+
+        selected = self.exercise_type.get()
+        self.selected_exercise = selected
+        self.goal_text.set(self.preview_goals.get(selected, ""))
+
+        self.refresh_selected_graph()
 
     def refresh_selected_graph(self):
-        if self.exercise_type.get() == "Deadlift":
-            self.squat_graph.canvas.get_tk_widget().pack_forget()
-            self.deadlift_graph_frame.pack(fill="both", expand=True)
-            self.refresh_deadlift_graph()
-            return
-
-        self.deadlift_graph_frame.pack_forget()
-        if not self.squat_graph.canvas.get_tk_widget().winfo_manager():
-            self.squat_graph.canvas.get_tk_widget().pack(fill="both", expand=True)
-        self.refresh_squat_graph()
-
-    def refresh_squat_graph(self):
         user = self.controller.current_user
 
         if user is None:
-            self.squat_graph.clear("Please log in to view progress.")
+            for graph in self.graphs.values():
+                graph.clear("Please log in to view progress.")
+
             self.status.config(text="")
             return
 
-        if self.exercise_type.get() != "Squat":
-            self.squat_graph.clear("Select Squat to view this graph.")
-            self.status.config(text="")
-            return
-        
-        goal_text = self.goal_text.get().strip()
+        if self.active_user_id != user["user_id"]:
+            self.preview_goals.clear()
+            self.goal_text.set("")
+            self.active_user_id = user["user_id"]
 
+        selected = self.exercise_type.get()
+
+        if selected not in self.graphs:
+            self.status.config(text="Select an exercise.")
+            return
+
+        self.selected_exercise = selected
+
+        # Hide the other graphs and display the selected one
+        for name, frame in self.graph_frames.items():
+            frame.pack_forget()
+
+        self.graph_frames[selected].pack(fill="both", expand=True)
+        graph = self.graphs[selected]
+
+        self.goal_label.config(text=(
+            "Estimated 1RM goal:" 
+            if selected == "Bench Press"
+            else "Daily total goal:"
+            )
+        )
+        self.status.config(text="")
+
+        validators = {
+            "Squat": valid_squat_goal,
+            "Deadlift": valid_deadlift_goal,
+            "Bench Press": valid_bench_goal
+        }
+
+        # A blank goal displays the graph without a target line
         try:
-            goal = float(goal_text) if goal_text else None
-
-            if goal is not None:
-                from frontend.Squat_Graph import valid_squat_goal
-                goal = valid_squat_goal(goal)
+            text = self.goal_text.get().strip()
+            goal = validators[selected](text) if text else None
 
         except (ValueError, OverflowError):
+            graph.clear("Enter a valid goal and click Refresh.")
+
             messagebox.showwarning(
                 "Invalid Goal",
                 "Enter a positive finite goal, or leave it blank."
             )
             return
 
-        self.squat_graph.clear("Loading squat workouts...")
-        self.status.config(text="")
+        self.preview_goals[selected] = self.goal_text.get()
+        graph.clear("Loading workouts...")
 
-        success, data = Workout_Model.Get_Workouts(user_id=user["user_id"])
+        success, data = Workout_Model.Get_Workouts(
+            user_id=user["user_id"]
+        )
 
         if not success:
-            self.squat_graph.clear("Unable to load workouts.")
-            self.status.config(text=str(data))
-            return
-
-        today_total, skipped = self.squat_graph.update(data, goal)
-
-        text = f"Today's total logged squat weight: {today_total:g} lbs"
-
-        if skipped:
-            text += f" | {skipped} invalid record(s) skipped."
-
-        self.status.config(text=text)
-
-    def refresh_deadlift_graph(self):
-        user = self.controller.current_user
-
-        if user is None:
-            self.deadlift_graph.clear("Please log in to view progress.")
-            self.status.config(text="")
-            return
-
-        goal_text = self.goal_text.get().strip()
-
-        try:
-            goal = float(goal_text) if goal_text else None
-            if goal is not None:
-                goal = valid_deadlift_goal(goal)
-        except (ValueError, OverflowError):
-            messagebox.showwarning(
-                "Invalid Goal",
-                "Enter a positive finite goal, or leave it blank."
+            graph.clear(
+                "Unable to load workouts. Click Refresh to retry."
             )
-            return
-
-        self.deadlift_graph.clear("Loading deadlift workouts...")
-        self.status.config(text="")
-        success, data = Workout_Model.Get_Workouts(user_id=user["user_id"])
-
-        if not success:
-            self.deadlift_graph.clear("Unable to load workouts.")
             self.status.config(text=str(data))
             return
 
-        today_total, skipped = self.deadlift_graph.update(data, goal)
-        text = f"Today's total logged deadlift weight: {today_total:g} lbs"
+        # Each graph keeps its existing calculation and update method
+        if selected == "Bench Press":
+            graph.workouts = data
+            graph.goal = goal
+            value, skipped = graph.update_graph()
+
+            summary = (
+                "No barbell bench press records in the last 30 days."
+                if value is None
+                else f"Best estimated bench 1RM: {value:g} lbs"
+            )
+        else:
+            value, skipped = graph.update(data, goal)
+
+            summary = (
+                f"Today's total logged {selected.lower()} "
+                f"weight: {value:g} lbs"
+            )
+
         if skipped:
-            text += f" | {skipped} invalid record(s) skipped."
-        self.status.config(text=text)
+            summary += f" | {skipped} invalid record(s) skipped."
+
+        self.status.config(text=summary)
 
     def on_show(self):
-        # Clears the previous account's graph and preview goal.
+        # Clears old account data and load Squat whenever the page opens
+        self.preview_goals.clear()
         self.goal_text.set("")
-        self.status.config(text="")
-        self.deadlift_graph_frame.pack_forget()
-        if not self.squat_graph.canvas.get_tk_widget().winfo_manager():
-            self.squat_graph.canvas.get_tk_widget().pack(fill="both", expand=True)
-        self.squat_graph.clear("Select Squat and click Refresh.")
-        self.deadlift_graph.clear("Select Deadlift and click Refresh.")
+        self.selected_exercise = "Squat"
+        self.exercise_type.set("Squat")
+
+        user = self.controller.current_user
+        self.active_user_id = user["user_id"] if user else None
+
+        for graph in self.graphs.values():
+            graph.clear("Select an exercise to load progress.")
+
+        self.refresh_selected_graph()
 
 class HomePage(tk.Frame):
     def __init__(self, parent, controller):
