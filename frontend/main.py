@@ -1399,7 +1399,7 @@ class WorkoutProgressPage(tk.Frame):
 
         self.goal_label = ttk.Label(
             goal_controls,
-            text="Daily total goal:"
+            text="Monthly total goal:"
         )
         self.goal_label.pack(side="left", padx=(0, 6))
 
@@ -1420,6 +1420,16 @@ class WorkoutProgressPage(tk.Frame):
             goal_controls,
             text="Preview Goal",
             command=self.refresh_selected_graph
+        ).pack(side="left", padx=4)
+
+        ttk.Button(
+            goal_controls,
+            text=" Save Goal",
+            image=self.save_icon,
+            compound="left",
+            width=0,
+            padding=(2,2),
+            command=self.save_workout_goal
         ).pack(side="left", padx=4)
 
         ttk.Button(
@@ -1465,15 +1475,111 @@ class WorkoutProgressPage(tk.Frame):
         self.selected_exercise = None
         self.active_user_id = None
 
+        # Dropdown names mapped to the exercise names stored in the database
+        self.exercise_db_names = {
+            "Bench Press": "Barbell Bench Press",
+            "Squat": "Barbell Squat",
+            "Deadlift": "Deadlift"
+        }
+        self.exercise_ids = {}  # Filled from GET /exercises the first time it is needed
+
         self.exercise_type.bind("<<ComboboxSelected>>", self.change_exercise)
 
         ttk.Label(
             self,
             text=(
-                "Goals are previews only; "
-                "workout goal saving is not connected."
+                "Preview Goal draws the line only; "
+                "Save Goal stores it for this exercise."
             )
         ).pack()
+
+    def get_exercise_id(self, selected):
+        # Looks up the selected lift's exercise_id, loading the list from the server once
+        if not self.exercise_ids:
+            success, data = Workout_Model.Get_Exercises()
+            if not success:
+                return None, data
+
+            self.exercise_ids = {
+                exercise["exercise_name"]: exercise["exercise_id"]
+                for exercise in data
+            }
+
+        exercise_id = self.exercise_ids.get(self.exercise_db_names.get(selected))
+
+        if exercise_id is None:
+            return None, f"{selected} was not found in the exercise list."
+
+        return exercise_id, None
+
+    def load_saved_goal(self, selected):
+        # Fills the goal box with the user's saved goal for this exercise, if there is one
+        user = self.controller.current_user
+        self.goal_text.set("")
+
+        if user is None or selected not in self.exercise_db_names:
+            return
+
+        exercise_id, _ = self.get_exercise_id(selected)
+        if exercise_id is None:
+            return
+
+        success, goal = Milestone_Model.Get_Workout_Goal(user["user_id"], exercise_id)
+
+        if success and goal is not None:
+            self.goal_text.set(f"{goal:g}")
+
+    def save_workout_goal(self):
+        user = self.controller.current_user
+
+        if user is None:
+            messagebox.showwarning("Not Logged In", "Please log in to save a goal.")
+            return
+
+        selected = self.exercise_type.get()
+
+        if selected not in self.exercise_db_names:
+            messagebox.showwarning("No Exercise", "Select an exercise first.")
+            return
+
+        validators = {
+            "Squat": valid_squat_goal,
+            "Deadlift": valid_deadlift_goal,
+            "Bench Press": valid_bench_goal
+        }
+
+        try:
+            text = self.goal_text.get().strip()
+            if not text:
+                raise ValueError("Goal is blank")
+            goal = validators[selected](text)
+
+        except (ValueError, OverflowError):
+            messagebox.showwarning(
+                "Invalid Goal",
+                "Enter a positive finite goal to save."
+            )
+            return
+
+        exercise_id, error = self.get_exercise_id(selected)
+
+        if exercise_id is None:
+            messagebox.showerror("Error", error)
+            return
+
+        milestone = Milestone_Model(
+            user_id=user["user_id"],
+            exercise_id=exercise_id,
+            workout_goal=goal
+        )
+        success, message = milestone.Save_Workout_Goal()
+
+        if not success:
+            messagebox.showerror("Error", message)
+            return
+
+        messagebox.showinfo("Goal Saved", f"{selected} goal saved: {goal:g} lbs")
+        self.refresh_selected_graph()
 
     def change_exercise(self, event=None):
         # Remembers each exercise's input without copying it to another lift
@@ -1482,7 +1588,12 @@ class WorkoutProgressPage(tk.Frame):
 
         selected = self.exercise_type.get()
         self.selected_exercise = selected
-        self.goal_text.set(self.preview_goals.get(selected, ""))
+
+        # Uses this session's typed goal if there is one, otherwise the saved goal
+        if selected in self.preview_goals:
+            self.goal_text.set(self.preview_goals[selected])
+        else:
+            self.load_saved_goal(selected)
 
         self.refresh_selected_graph()
 
@@ -1595,6 +1706,7 @@ class WorkoutProgressPage(tk.Frame):
         for graph in self.graphs.values():
             graph.clear("Select an exercise to load progress.")
 
+        self.load_saved_goal("Squat")
         self.refresh_selected_graph()
 
 class HomePage(tk.Frame):
