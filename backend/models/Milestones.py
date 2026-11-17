@@ -91,3 +91,34 @@ class Milestone_Model():
         if not isinstance(data, list):
             return False, "The server returned an unexpected response."
         return True, data[0].get("calorie_goal")
+
+    def Save_Workout_Goal(self):
+        milestone_data = self.get_workoutgoal_info()
+        success, data = self._post("/workout-goals", milestone_data, 201)
+        if success:
+            return True, data.get("message", "Workout goal saved successfully")
+        return False, data["error"]
+
+    @staticmethod
+    def Get_Workout_Goal(user_id, exercise_id):
+        try:
+            response = requests.get(
+                f"{BASE_URL}/workout-goals/{user_id}/exercises/{exercise_id}", 
+                timeout=10
+            )
+        except requests.Timeout:
+            return False, "The server took too long to respond. Try again."
+        except requests.RequestException:
+            return False, "Cannot connect to the server. Make sure the Flask API is currently running."
+
+        if response.status_code != 200:
+            return False, f"Request failed (HTTP {response.status_code})."
+
+        try:
+            data = response.json()
+        except ValueError:
+            return False, "The server returned an invalid response."
+
+        if not isinstance(data, dict):
+            return False, "The server returned an unexpected response."
+        return True, data.get("workout_goal")
