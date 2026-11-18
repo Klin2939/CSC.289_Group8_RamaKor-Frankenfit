@@ -3,6 +3,8 @@ from pathlib import Path
 from unittest.mock import Mock
 import pytest
 
+pytestmark = pytest.mark.unit
+
 @pytest.fixture
 def api_module(monkeypatch):
     # Make the backend folder available for imports
@@ -11,6 +13,7 @@ def api_module(monkeypatch):
 
     return importlib.import_module("api.app")
 
+# Verify workout goal creation succeeds for valid data.
 def test_create_workout_goal(api_module, monkeypatch):
     fake_add_milestone = Mock(return_value=123)
 
@@ -33,6 +36,7 @@ def test_create_workout_goal(api_module, monkeypatch):
 
     fake_add_milestone.assert_called_once_with(1, "exercise", 150, 2)
 
+# Verify workout goal creation rejects invalid values.
 def test_invalid_workout_goals(api_module, monkeypatch):
     fake_add_milestone = Mock()
 
@@ -69,6 +73,7 @@ def test_invalid_workout_goals(api_module, monkeypatch):
     # No invalid request should reach the database
     fake_add_milestone.assert_not_called()
 
+# Verify workout goals are retrieved for a user and exercise.
 def test_get_workout_goal(api_module, monkeypatch):
     fake_get_goal = Mock(return_value=150.0)
 
@@ -83,6 +88,7 @@ def test_get_workout_goal(api_module, monkeypatch):
 
     fake_get_goal.assert_called_once_with(1, 2)
 
+# Verify workout goal retrieval returns null without a milestone.
 def test_get_workout_goal_without_milestone(api_module, monkeypatch):
     fake_get_goal = Mock(return_value=None)
 

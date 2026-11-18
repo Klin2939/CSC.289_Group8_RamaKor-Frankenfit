@@ -264,3 +264,29 @@ def test_workout_goal_retrieval(database):
 	# Other goals should remain unaffected
 	assert queries.get_workout_goal(user_id, squat_id) == 200.0
 	assert queries.get_workout_goal(other_user_id, bench_id) == 300.0
+
+
+# Verify milestone insertion rolls back and closes the database after an error.
+def test_add_milestone_rolls_back_and_closes_after_database_error(monkeypatch):
+	class ConnectionWithFailure:
+		def __init__(self):
+			self.rolled_back = False
+			self.closed = False
+
+		def execute(self, *_args):
+			raise sqlite3.IntegrityError("invalid milestone")
+
+		def rollback(self):
+			self.rolled_back = True
+
+		def close(self):
+			self.closed = True
+
+	connection = ConnectionWithFailure()
+	monkeypatch.setattr(queries, "get_connection", lambda: connection)
+
+	with pytest.raises(sqlite3.IntegrityError, match="invalid milestone"):
+		queries.add_milestone(1, "exercise", 100, 1)
+
+	assert connection.rolled_back
+	assert connection.closed
