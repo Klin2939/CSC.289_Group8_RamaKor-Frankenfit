@@ -8,6 +8,7 @@ from frontend.calorie_graph import daily_calories, daily_graph, valid_goal
 pytestmark = pytest.mark.unit
 
 
+# Verify daily calorie totals sort meals and skip invalid or out-of-day rows.
 def test_daily_calories_sorts_meals_and_skips_invalid_or_out_of_day_rows():
     now = datetime(2026, 10, 25, 12, tzinfo=timezone.utc)
     meals = [
@@ -34,11 +35,13 @@ def test_daily_calories_sorts_meals_and_skips_invalid_or_out_of_day_rows():
 
 
 @pytest.mark.parametrize("goal", [0, -1, float("inf"), float("nan"), "invalid"])
+# Verify calorie goals reject nonpositive or nonfinite values.
 def test_valid_goal_rejects_nonpositive_or_nonfinite_values(goal):
     with pytest.raises(ValueError):
         valid_goal(goal)
 
 
+# Verify the daily graph shows running calories and an optional goal line.
 def test_daily_graph_shows_running_calories_and_optional_goal_line():
     figure = Figure()
     axes = figure.add_subplot(111)
@@ -59,6 +62,7 @@ def test_daily_graph_shows_running_calories_and_optional_goal_line():
     assert axes.lines[0].get_drawstyle() == "steps-post"
 
 
+# Verify the daily graph omits the goal line when no goal is set.
 def test_daily_graph_omits_goal_line_when_goal_is_not_set():
     axes = Figure().add_subplot(111)
 

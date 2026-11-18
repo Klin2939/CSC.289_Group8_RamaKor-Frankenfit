@@ -130,6 +130,7 @@ def test_get_exercises_returns_list(monkeypatch):
         ),
     ],
 )
+# Verify workout retrieval surfaces request errors.
 def test_get_workouts_surfaces_request_errors(
     monkeypatch,
     get_response,
@@ -146,6 +147,7 @@ def test_get_workouts_surfaces_request_errors(
     assert result == expected_error
 
 
+# Verify workout retrieval rejects unexpected response shapes.
 def test_get_workouts_rejects_unexpected_response_shape(monkeypatch):
     response = Mock(status_code=200)
     response.json.return_value = {"workouts": []}

@@ -1,4 +1,7 @@
+import importlib
+import runpy
 import sqlite3
+from pathlib import Path
 
 import pytest
 
@@ -114,3 +117,39 @@ def test_initialize_database_migrates_existing_workout_log(tmp_path, monkeypatch
 
     assert columns.count("workout_type") == 1
     assert workout == (1, None)
+
+
+# Verify backend startup initializes the database.
+def test_backend_main_initializes_database(monkeypatch, capsys):
+    backend_dir = Path(__file__).resolve().parents[2] / "backend"
+    monkeypatch.syspath_prepend(str(backend_dir))
+    backend_main = importlib.import_module("backend.main")
+    initialized = []
+    monkeypatch.setattr(
+        backend_main,
+        "initialize_database",
+        lambda: initialized.append(True),
+    )
+
+    backend_main.main()
+
+    assert initialized == [True]
+    assert capsys.readouterr().out == "Database Initialized.\n"
+
+
+# Verify backend startup runs when the module is executed directly.
+def test_backend_main_runs_when_executed_as_script(monkeypatch, capsys):
+    backend_dir = Path(__file__).resolve().parents[2] / "backend"
+    monkeypatch.syspath_prepend(str(backend_dir))
+    database_module = importlib.import_module("database.initialize_db")
+    initialized = []
+    monkeypatch.setattr(
+        database_module,
+        "initialize_database",
+        lambda: initialized.append(True),
+    )
+
+    runpy.run_path(str(backend_dir / "main.py"), run_name="__main__")
+
+    assert initialized == [True]
+    assert capsys.readouterr().out == "Database Initialized.\n"

@@ -2,6 +2,12 @@
 import importlib
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.unit
+
+
+# Verify workout history date filtering and workout creation use the API contract.
 def test_workout_history_date_filtering(monkeypatch):
     # Make the backend folder available for imports
     backend_dir = Path(__file__).resolve().parents[2] / "backend"
@@ -71,6 +77,7 @@ def test_workout_history_date_filtering(monkeypatch):
     assert received["args"] == (1, 2, "2026-11-01", None)
 
 
+# Verify workout creation submits both omitted and explicit workout types.
 def test_create_workout_post(monkeypatch):
     # Make the backend folder available for imports
     backend_dir = Path(__file__).resolve().parents[2] / "backend"

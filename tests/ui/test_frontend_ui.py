@@ -362,7 +362,7 @@ def test_homepage_workout_progress_card_opens_graph_page(ui_app):
     find_widget(
         ui_app.frames["WorkoutProgressPage"],
         frontend_main.ttk.Label,
-        "Workout Progress",
+        "Workout Progress - Last 30 Days",
     )
 
 
@@ -444,8 +444,8 @@ def test_workout_progress_page_refreshes_deadlift_graph(ui_app, monkeypatch):
     assert page.deadlift_graph.axes.get_title() == (
         "Deadlift Progress - Last 30 Days"
     )
-    assert page.deadlift_graph_frame.winfo_manager() == "pack"
-    assert page.squat_graph.canvas.get_tk_widget().winfo_manager() == ""
+    assert page.graph_frames["Deadlift"].winfo_manager() == "pack"
+    assert page.graph_frames["Squat"].winfo_manager() == ""
 
 
 # Verify saving and refreshing calorie progress updates the displayed graph.
@@ -1333,3 +1333,338 @@ def test_calorie_tracker_filter_rejects_invalid_calorie_limits(
     assert warnings[0][0] == "Invalid Filter"
     assert dialog.winfo_exists()
     dialog.destroy()
+
+
+# Verify registration validates input, saves a user, and returns to Login.
+def test_registration_form_validates_saves_and_returns_to_login(ui_app, monkeypatch):
+    warnings = []
+    errors = []
+    infos = []
+    save_results = iter(
+        [
+            (False, "Email is already registered"),
+            (True, "User registered successfully"),
+        ]
+    )
+    saved_users = []
+    monkeypatch.setattr(
+        frontend_main.User_Model,
+        "Save_User",
+        lambda user: (
+            saved_users.append(user.get_userinfo())
+            or next(save_results)
+        ),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showwarning",
+        lambda *args, **kwargs: warnings.append(args),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showerror",
+        lambda *args, **kwargs: errors.append(args),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showinfo",
+        lambda *args, **kwargs: infos.append(args),
+    )
+
+    ui_app.show_frame("RegisterPage")
+    page = ui_app.frames["RegisterPage"]
+    name, email, password, verify = entries_in(page)
+    create_button = find_widget(page, tk.Button, "Create account")
+
+    create_button.invoke()
+    assert warnings[-1][0] == "Missing Info"
+    assert saved_users == []
+
+    name.insert(0, "Test User")
+    email.insert(0, "person@example.com")
+    password.insert(0, "first-password")
+    verify.insert(0, "different-password")
+    create_button.invoke()
+    assert warnings[-1][0] == "Password Mismatch"
+    assert saved_users == []
+
+    verify.delete(0, tk.END)
+    verify.insert(0, "first-password")
+    create_button.invoke()
+    assert errors[-1][0] == "Registration Failed"
+    assert ui_app.current_page == "RegisterPage"
+
+    create_button.invoke()
+    assert saved_users == [
+        {
+            "name": "Test User",
+            "email": "person@example.com",
+            "password": "first-password",
+        },
+        {
+            "name": "Test User",
+            "email": "person@example.com",
+            "password": "first-password",
+        },
+    ]
+    assert ui_app.current_page == "LoginPage"
+    assert infos[-1][0] == "Account Created"
+    assert all(entry.get() == "" for entry in (name, email, password, verify))
+
+
+# Verify the calorie form reports validation and save errors.
+def test_calorie_form_reports_validation_and_save_errors(ui_app, monkeypatch):
+    warnings = []
+    errors = []
+    saved_meals = []
+    monkeypatch.setattr(
+        frontend_main.Meal_Model,
+        "Save_Meal",
+        lambda meal: (
+            saved_meals.append(meal.get_mealinfo())
+            or (False, "Meal service unavailable")
+        ),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showwarning",
+        lambda *args, **kwargs: warnings.append(args),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showerror",
+        lambda *args, **kwargs: errors.append(args),
+    )
+    ui_app.current_user = {"user_id": 7, "name": "Test User"}
+    ui_app.show_frame("CaloriePage")
+    page = ui_app.frames["CaloriePage"]
+    meal_name = entries_in(page)[0]
+    add_button = find_widget(page, frontend_main.ttk.Button, "Add Meal")
+
+    add_button.invoke()
+    assert warnings[-1][0] == "Missing Info"
+
+    carbs, protein, fat = widgets_of_type(page, tk.Spinbox)
+    values = {"meal_name": "Lunch", "carbs": "not-a-number", "protein": "20", "fat": "10"}
+    monkeypatch.setattr(meal_name, "get", lambda: values["meal_name"])
+    monkeypatch.setattr(carbs, "get", lambda: values["carbs"])
+    monkeypatch.setattr(protein, "get", lambda: values["protein"])
+    monkeypatch.setattr(fat, "get", lambda: values["fat"])
+    add_button.invoke()
+    assert errors[-1][0] == "Invalid Input"
+    assert saved_meals == []
+
+    values["carbs"] = "30"
+    add_button.invoke()
+    assert errors[-1][0] == "Error"
+    assert saved_meals == [
+        {
+            "user_id": 7,
+            "meal_name": "Lunch",
+            "protein": 20.0,
+            "carbs": 30.0,
+            "fat": 10.0,
+        }
+    ]
+
+
+# Verify calorie progress handles missing users, load failures, and goal errors.
+def test_calorie_progress_handles_missing_user_load_failure_and_goal_errors(
+    ui_app,
+    monkeypatch,
+):
+    warnings = []
+    errors = []
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showwarning",
+        lambda *args, **kwargs: warnings.append(args),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showerror",
+        lambda *args, **kwargs: errors.append(args),
+    )
+    page = ui_app.frames["CalorieProgressPage"]
+
+    ui_app.current_user = None
+    page.on_show()
+    assert page.graph.axes.texts[0].get_text() == (
+        "Please log in to view progress."
+    )
+
+    ui_app.current_user = {"user_id": 7, "name": "Test User"}
+    monkeypatch.setattr(
+        frontend_main.Meal_Model,
+        "Get_Meals",
+        lambda user_id: (False, "Meal service unavailable"),
+    )
+    page.on_show()
+    assert page.status.cget("text") == "Meal service unavailable"
+
+    page.goal_text.set("not-a-number")
+    find_widget(page, frontend_main.ttk.Button, "Save Goal").invoke()
+    assert warnings[-1][0] == "Invalid goal"
+
+    page.goal_text.set("2000")
+    monkeypatch.setattr(
+        frontend_main.Milestone_Model,
+        "Save_Calorie_Goal",
+        lambda model: (False, "Goal service unavailable"),
+    )
+    find_widget(page, frontend_main.ttk.Button, "Save Goal").invoke()
+    assert errors[-1][0] == "Error"
+
+
+# Verify workout progress handles login validation and load errors.
+def test_workout_progress_handles_login_validation_and_load_errors(
+    ui_app,
+    monkeypatch,
+):
+    warnings = []
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showwarning",
+        lambda *args, **kwargs: warnings.append(args),
+    )
+    page = ui_app.frames["WorkoutProgressPage"]
+
+    ui_app.current_user = None
+    page.refresh_selected_graph()
+    assert all(
+        graph.axes.texts[0].get_text() == "Please log in to view progress."
+        for graph in page.graphs.values()
+        if hasattr(graph, "axes")
+    )
+
+    ui_app.current_user = {"user_id": 7, "name": "Test User"}
+    page.exercise_type.set("Select an exercise")
+    page.refresh_selected_graph()
+    assert page.status.cget("text") == "Select an exercise."
+
+    page.exercise_type.set("Bench Press")
+    page.goal_text.set("not-a-number")
+    page.refresh_selected_graph()
+    assert warnings[-1][0] == "Invalid Goal"
+
+    page.goal_text.set("")
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Get_Workouts",
+        lambda user_id: (False, "Workout service unavailable"),
+    )
+    page.refresh_selected_graph()
+    assert page.status.cget("text") == "Workout service unavailable"
+
+
+# Verify workout progress saves goals and keeps each exercise preview separate.
+def test_workout_progress_saves_goals_and_keeps_each_preview_separate(
+    ui_app,
+    monkeypatch,
+):
+    saved_goals = []
+    infos = []
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Get_Workouts",
+        lambda user_id: (True, []),
+    )
+    monkeypatch.setattr(
+        frontend_main.Workout_Model,
+        "Get_Exercises",
+        lambda: (
+            True,
+            [
+                {"exercise_id": 1, "exercise_name": "Barbell Bench Press"},
+                {"exercise_id": 2, "exercise_name": "Barbell Squat"},
+            ],
+        ),
+    )
+    monkeypatch.setattr(
+        frontend_main.Milestone_Model,
+        "Get_Workout_Goal",
+        lambda user_id, exercise_id: (True, None),
+    )
+    monkeypatch.setattr(
+        frontend_main.Milestone_Model,
+        "Save_Workout_Goal",
+        lambda model: (
+            saved_goals.append(model.get_workoutgoal_info())
+            or (True, "Workout goal added successfully")
+        ),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showinfo",
+        lambda *args, **kwargs: infos.append(args),
+    )
+    ui_app.current_user = {"user_id": 7, "name": "Test User"}
+    ui_app.frames["WorkoutProgressPage"].exercise_ids.clear()
+    ui_app.show_frame("WorkoutProgressPage")
+    page = ui_app.frames["WorkoutProgressPage"]
+    page.exercise_type.set("Bench Press")
+    page.change_exercise()
+    assert page.get_exercise_id("Bench Press") == (1, None)
+    page.goal_text.set("200")
+    page.save_workout_goal()
+
+    assert saved_goals == [
+        {"user_id": 7, "exercise_id": 1, "workout_goal": 200.0}
+    ]
+    assert infos[-1][0] == "Goal Saved"
+    assert page.status.cget("text") == (
+        "No barbell bench press records in the last 30 days."
+    )
+
+    page.goal_text.set("220")
+    page.exercise_type.set("Squat")
+    page.change_exercise()
+    assert page.goal_text.get() == ""
+    page.goal_text.set("300")
+    page.exercise_type.set("Bench Press")
+    page.change_exercise()
+    assert page.goal_text.get() == "220"
+    assert page.preview_goals["Squat"] == "300"
+
+
+# Verify workout progress reports missing exercises and save failures.
+def test_workout_progress_reports_missing_exercise_and_save_failure(
+    ui_app,
+    monkeypatch,
+):
+    warnings = []
+    errors = []
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showwarning",
+        lambda *args, **kwargs: warnings.append(args),
+    )
+    monkeypatch.setattr(
+        frontend_main.messagebox,
+        "showerror",
+        lambda *args, **kwargs: errors.append(args),
+    )
+    ui_app.current_user = {"user_id": 7, "name": "Test User"}
+    ui_app.show_frame("WorkoutProgressPage")
+    page = ui_app.frames["WorkoutProgressPage"]
+
+    page.exercise_type.set("")
+    page.save_workout_goal()
+    assert warnings[-1][0] == "No Exercise"
+
+    page.exercise_type.set("Bench Press")
+    page.goal_text.set("200")
+    page.exercise_ids.clear()
+    monkeypatch.setattr(frontend_main.Workout_Model, "Get_Exercises", lambda: (True, []))
+    page.save_workout_goal()
+    assert errors[-1][0] == "Error"
+
+    page.exercise_ids = {"Barbell Bench Press": 1}
+    monkeypatch.setattr(
+        frontend_main.Milestone_Model,
+        "Save_Workout_Goal",
+        lambda model: (False, "Goal service unavailable"),
+    )
+    page.save_workout_goal()
+    assert errors[-1][0] == "Error"
+    assert errors[-1][1] == "Goal service unavailable"

@@ -20,6 +20,7 @@ pytestmark = pytest.mark.unit
         ),
     ],
 )
+# Verify date ranges accept blank and valid ISO bounds.
 def test_date_range_accepts_blank_and_valid_iso_bounds(
     start_text,
     end_text,
@@ -37,11 +38,13 @@ def test_date_range_accepts_blank_and_valid_iso_bounds(
         ("2026-10-26", "2026-10-25"),
     ],
 )
+# Verify date ranges reject invalid or reversed bounds.
 def test_date_range_rejects_invalid_or_reversed_bounds(start_text, end_text):
     with pytest.raises(ValueError):
         date_range(start_text, end_text)
 
 
+# Verify date matching includes boundaries and supports open-ended ranges.
 def test_match_date_includes_boundaries_and_supports_open_ended_ranges():
     assert match_date("2026-10-25", None, date(2026, 10, 25))
     assert match_date("2026-10-25", date(2026, 10, 25), None)
@@ -52,6 +55,7 @@ def test_match_date_includes_boundaries_and_supports_open_ended_ranges():
     )
 
 
+# Verify meal timestamps use the local calendar day for UTC and naive values.
 def test_match_meal_timestamp_uses_local_day_for_utc_and_naive_values():
     aware_timestamp = "2026-10-26T03:56:26+00:00"
     local_day = datetime.fromisoformat(aware_timestamp).astimezone().date()
@@ -66,6 +70,7 @@ def test_match_meal_timestamp_uses_local_day_for_utc_and_naive_values():
 
 
 @pytest.mark.parametrize("timestamp", ["not-a-timestamp", None])
+# Verify meal timestamp matching excludes invalid values.
 def test_match_meal_timestamp_excludes_invalid_values(timestamp):
     assert not match_date(
         timestamp,

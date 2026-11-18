@@ -1,16 +1,16 @@
 # FrankenFit Test Report
 
-**Date:** 2026-11-10
+**Date:** 2026-11-17
 **Status:** Full test suite passes
 
 ## Test Summary
 
 | Test group | Location | Result |
 |---|---|---:|
-| Unit tests | `tests/unit/` | 51 passed |
+| Unit tests | `tests/unit/` | 169 passed |
 | E2E tests | `tests/e2e/` | 39 passed |
-| UI tests | `tests/ui/` | 31 passed |
-| **Total** |  | **121 passed** |
+| UI tests | `tests/ui/` | 38 passed |
+| **Total** |  | **246 passed** |
 
 ## How To Run
 
@@ -30,11 +30,19 @@ pytest -m e2e
 pytest -m ui
 ```
 
+Measure coverage across backend and frontend code:
+
+```powershell
+python -m pytest --cov=backend --cov=frontend --cov-report=term-missing --cov-fail-under=95
+```
+
 To run tests manually on GitHub, open **Actions → Pytest → Run workflow** and
 choose `unit`, `e2e`, `ui`, or `all` from the **Test suite to run** dropdown.
 The UI suite runs on a Windows runner.
 
 ## Current Coverage
+
+The full suite covers **96% (1,783 of 1,867 statements)**.
 
 ### Unit tests
 
@@ -48,10 +56,13 @@ The UI suite runs on a Windows runner.
 - Database constraints and cascade deletion
 - Workout type column creation and migration of existing workout logs
 - Workout model payloads, exercise/workout retrieval, save responses, and request failures
+- API validation and database-error responses for meals, workouts, goals, and history
+- HTTP-model handling of timeouts, connection failures, invalid JSON, unexpected
+  response shapes, server errors, and successful goal retrieval
 - Calorie-goal lookup, carry-forward behavior, and Eastern Time daylight-saving boundaries
 - Date-range parsing, open-ended bounds, inclusive matching, and local-day conversion for meal timestamps
-- Daily calorie graph sorting, running totals, skipped invalid records, goal lines, and invalid-goal rejection
-- Daily deadlift graph totals, 30-day date range, skipped invalid records, optional goal lines, and invalid-goal rejection
+- Calorie, bench press, squat, and deadlift graph calculations, skipped invalid
+  records, goal lines, and invalid-goal rejection
 
 ### End-to-end tests
 
@@ -86,9 +97,11 @@ No manually running Flask server is required.
 - App starts on Login and warns when credentials are empty
 - Failed login stays on Login
 - Successful login opens the homepage and shows the user's welcome message
+- Registration required-field/password-match checks, API failure, and success
 - Create-account and back-to-login navigation
 - Homepage Calorie Tracker navigation, Home button, and logout
 - Calorie Tracker meal submission using macro spinboxes
+- Meal form missing-field, invalid-number, and API error handling
 - Meal filtering by name and macro range, including invalid range rejection
 - Home redirects to Login when no user is signed in
 - Workout Planner navigation and return to Home
@@ -104,8 +117,9 @@ No manually running Flask server is required.
 - Inclusive meal date filtering by the computer's local date
 - Meal Progress dashboard navigation, goal saving, graph updates after saving,
   refresh after new meal data, and return-to-Home navigation
-- Workout Progress dashboard-card navigation; Deadlift graph refresh, daily
-  total display, and separation from the existing squat graph
+- Calorie Progress login, load, and goal validation/error handling
+- Workout Progress dashboard navigation, saved-goal behavior, exercise-specific
+  goal previews, login/validation/API errors, and graph refresh behavior
 
 The UI suite is in `tests/ui/` and runs separately from API E2E tests. It
 requires a graphical desktop and has its own Windows GitHub Actions job.

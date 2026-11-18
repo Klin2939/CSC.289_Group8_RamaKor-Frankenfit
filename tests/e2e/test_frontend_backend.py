@@ -416,6 +416,7 @@ def test_workout_api_rejects_non_string_type(
         ("reps", True, "reps must be a positive integer"),
     ],
 )
+# Verify the workout API rejects invalid weight and reps values.
 def test_workout_api_rejects_invalid_weight_or_reps(
     running_api,
     registered_frontend_user,
@@ -501,6 +502,7 @@ def test_workout_api_accepts_blank_optional_type(
     assert saved_workouts[0]["workout_type"] == ""
 
 
+# Verify calorie goals round trip through the model and progress API.
 def test_calorie_goal_model_and_progress_api_round_trip(
     registered_frontend_user,
 ):
@@ -535,6 +537,7 @@ def test_calorie_goal_model_and_progress_api_round_trip(
     ]
 
 
+# Verify meal calorie history returns meals for the Eastern calendar day.
 def test_meal_calorie_history_api_returns_meals_for_eastern_day(
     running_api,
     registered_frontend_user,
@@ -579,6 +582,7 @@ def test_meal_calorie_history_api_returns_meals_for_eastern_day(
         ("meal-calorie-history", {"start_date": "not-a-date", "end_date": "2026-10-25"}),
     ],
 )
+# Verify calorie endpoints reject invalid date ranges.
 def test_calorie_endpoints_reject_invalid_date_ranges(
     registered_frontend_user,
     endpoint,
@@ -595,6 +599,7 @@ def test_calorie_endpoints_reject_invalid_date_ranges(
 
 
 @pytest.mark.parametrize("calorie_goal", [0, -1, True, "2000"])
+# Verify the calorie goal API rejects invalid values.
 def test_calorie_goal_api_rejects_invalid_values(
     registered_frontend_user,
     calorie_goal,

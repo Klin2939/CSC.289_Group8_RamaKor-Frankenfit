@@ -17,3 +17,4 @@ matplotlib==3.11.2
 
 # Test dependencies
 pytest==9.1.1
+pytest-cov==7.1.0
