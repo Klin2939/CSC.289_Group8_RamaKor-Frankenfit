@@ -225,4 +225,42 @@ def test_exercise_history_date_filtering(database):
     assert queries.get_exercise_history(
         user_id, exercise_id, "2026-11-10", "2026-11-15"
     ) == []
-	
+
+# Verify that workout goals are retrieved independently for each user and exercise
+# and that the newest goal takes precedence.
+def test_workout_goal_retrieval(database):
+	user_id = queries.create_user("Test User", "test@example.com", "hash")
+	other_user_id = queries.create_user("Other User", "other@example.com", "hash")
+
+	bench_id = queries.add_exercise("Bench press")	
+	squat_id = queries.add_exercise("Squat")
+
+	# No goal has been set yet
+	assert queries.get_workout_goal(user_id, bench_id) is None
+
+	# Create initial workout goals
+	first_id = queries.add_milestone(user_id, "exercise", 150, bench_id)
+	queries.add_milestone(user_id, "exercise", 200, squat_id)
+	queries.add_milestone(other_user_id, "exercise", 300, bench_id)
+
+	# Verify that each goal is retrieved independently
+	assert queries.get_workout_goal(user_id, bench_id) == 150.0
+	assert queries.get_workout_goal(user_id, squat_id) == 200.0
+	assert queries.get_workout_goal(other_user_id, bench_id) == 300.0
+
+	# Set a new bench press goal
+	second_id = queries.add_milestone(user_id, "exercise", 125, bench_id)
+
+	# Give both goals the same timestamp to test the ID tiebreaker
+	with sqlite3.connect(database) as connection:
+		connection.execute(
+			"UPDATE milestones SET created_at = ? WHERE milestone_id IN (?, ?)",
+			("2026-11-16 18:00:00", first_id, second_id),
+		)
+
+	# The newest goal should take precedence
+	assert queries.get_workout_goal(user_id, bench_id) == 125.0
+
+	# Other goals should remain unaffected
+	assert queries.get_workout_goal(user_id, squat_id) == 200.0
+	assert queries.get_workout_goal(other_user_id, bench_id) == 300.0
