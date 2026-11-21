@@ -1088,7 +1088,7 @@ class WorkoutPage(tk.Frame):
         home_button.pack(side="left", pady=10, padx=10)
 
         # Create the main content area with a welcome message and info cards
-        Workout_form = ttk.Label(self, text="Workout Planner", font=("Lucida Console", 20, "bold"))
+        Workout_form = ttk.Label(self, text="Workout Tracker", font=("Lucida Console", 20, "bold"))
         Workout_form.pack(pady=3)
 
         Workoutcard = tk.Frame(self, bd=2, relief="groove", padx=10, pady=5)
@@ -1628,9 +1628,9 @@ class WorkoutProgressPage(tk.Frame):
         graph = self.graphs[selected]
 
         self.goal_label.config(text=(
-            "Estimated 1RM goal:" 
+            "Weight goal:"
             if selected == "Bench Press"
-            else "Daily total goal:"
+            else "Weight goal:"
             )
         )
         self.status.config(text="")
@@ -1678,13 +1678,13 @@ class WorkoutProgressPage(tk.Frame):
             summary = (
                 "No barbell bench press records in the last 30 days."
                 if value is None
-                else f"Best estimated bench 1RM: {value:g} lbs"
+                else f"Highest bench press weight: {value:g} lbs"
             )
         else:
             value, skipped = graph.update(data, goal)
 
             summary = (
-                f"Today's total logged {selected.lower()} "
+                f"Today's highest {selected.lower()} "
                 f"weight: {value:g} lbs"
             )
 
@@ -1797,7 +1797,7 @@ class HomePage(tk.Frame):
         Calorie_Card = make_info_card(Info_display, "Calorie Tracker", "Track your daily calorie intake and monitor your progress.", lambda:controller.show_frame("CaloriePage"))
         Calorie_Card.grid(row=0, column=0, padx=10, sticky="nsew")
 
-        Workout_Card = make_info_card(Info_display, "Workout Planner", "Plan your workouts and stay on top of your fitness goals.", lambda:controller.show_frame("WorkoutPage"))
+        Workout_Card = make_info_card(Info_display, "Workout Tracker", "Track your workouts and stay on top of your fitness goals.", lambda:controller.show_frame("WorkoutPage"))
         Workout_Card.grid(row=0, column=1, padx=10, sticky="nsew")
 
         CalorieProgress_Card = make_info_card(Info_display, "Meal Progress", "Compare today's calories with your daily goal.", lambda:controller.show_frame("CalorieProgressPage"))

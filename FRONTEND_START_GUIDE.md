@@ -10,6 +10,8 @@ If you haven't initialized the SQLite database yet, initialize it with the proje
 ..\.venv\Scripts\python.exe main.py
 ```
 
+If you wish to restart your database delete the 'frankenfit.db' file under backend/models/ folders, then reinitialize.
+
 ## Step 2: Start Flask backend
 From the `backend` directory, run:
 ```
@@ -26,7 +28,7 @@ You should see some messages like:
 ## Step 3: Launch Tkinter frontend app
 Open a **second** terminal. (In VS Code, this should be `+` icon next to the Terminal tab.)
 
-Make sure this time you're in the root folder, not `backend`. If you are in `backend`, you can move up into the parent folder (which in this case is the root folder) with the following command:
+Make sure this time you're in the 'root' folder, not `backend`. If you are in `backend`, you can move up into the parent folder (which in this case is the root folder) with the following command:
 ```
 cd ..
 ```

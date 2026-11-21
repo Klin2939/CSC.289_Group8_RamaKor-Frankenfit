@@ -8,7 +8,7 @@ from backend.models.Workout import Workout_Model
 pytestmark = pytest.mark.unit
 
 
-# Verify the workout model serializes the fields used by the Workout Planner.
+# Verify the workout model serializes the fields used by the Workout Tracker.
 def test_get_workoutinfo_returns_all_workout_fields():
     workout = Workout_Model(
         user_id=7,

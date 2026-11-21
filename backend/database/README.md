@@ -4,6 +4,7 @@ This package contains the SQLite database used by FrankenFit. It provides:
 
 - `connection.py`: opens a SQLite connection to `frankenfit.db`.
 - `schema.sql`: defines the tables, foreign keys, and data constraints.
+- [db_schema.md](db_schema.md): Mermaid ER diagram of the database schema.
 - `initialize_db.py`: creates the tables when the application starts.
 - `queries.py`: the functions backend code should use to read and write data.
 
@@ -11,17 +12,8 @@ Function references, see [QUERIES.md](QUERIES.md).
 
 ## Setup
 
-From the repository root, initialize the database with the project virtual
-environment:
-
-```powershell
-cd backend
-..\.venv\Scripts\python.exe main.py
-```
-
-This creates `frankenfit.db` in the current working directory. The schema uses
-`CREATE TABLE IF NOT EXISTS`, so running initialization again does not delete
-existing data.
+The schema uses `CREATE TABLE IF NOT EXISTS`, so running initialization again 
+does not delete existing data.
 
 The database path is currently defined by `DATABASE_NAME` in
 `connection.py`. Because it is a relative path, run backend commands from the
