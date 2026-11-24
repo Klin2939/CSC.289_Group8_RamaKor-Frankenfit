@@ -19,10 +19,10 @@ def estimated_1RM(weight, reps):
         return weight
     return weight * (1 + reps / 30)
 
-# Grabs the best 1RM per day or returns none if there is no data for that day. 
-def best_1RM_per_day(workouts, workout_name, dates):
+# Finds the highest weight completed for at least one rep on each day.
+def highest_weight_per_day(workouts, workout_name, dates):
     start, end = dates[0], dates[-1]
-    best_1RM = {}
+    best_weights = {}
     skipped = 0
 
     for workout in workouts:
@@ -31,10 +31,16 @@ def best_1RM_per_day(workouts, workout_name, dates):
         try:
             day = date.fromisoformat(str(workout["workout_date"]))
             weight = float(workout["weight"])
-            reps = int(workout["reps"])
-            if not math.isfinite(weight) or weight <= 0:
+            reps_value = workout["reps"]
+            reps = int(reps_value)
+            if (
+                isinstance(reps_value, bool)
+                or isinstance(reps_value, float) and not reps_value.is_integer()
+                or not math.isfinite(weight)
+                or weight <= 0
+                or reps < 1
+            ):
                 raise ValueError("Invalid Weight")
-            one_rm = estimated_1RM(weight, reps)
         except (ValueError, KeyError, TypeError, OverflowError):
                 skipped += 1
                 continue
@@ -42,10 +48,15 @@ def best_1RM_per_day(workouts, workout_name, dates):
         if not (start <= day <= end):
             continue
 
-        if day not in best_1RM or one_rm > best_1RM[day]:
-            best_1RM[day] = one_rm
+        if day not in best_weights or weight > best_weights[day]:
+            best_weights[day] = weight
 
-    return best_1RM, skipped
+    return best_weights, skipped
+
+
+# Backward-compatible name used by existing callers and tests.
+def best_1RM_per_day(workouts, workout_name, dates):
+    return highest_weight_per_day(workouts, workout_name, dates)
 
 # Validaes the goal value to ensure it is a finite number greater than zero. Returns None if the value is None.
 def valid_goal(value):
@@ -62,21 +73,34 @@ def bench_graph(axes, workouts, exercise_name, goal=None, now=None, days=30):
 
     goal = valid_goal(goal)
     dates = date_range(now, days)
-    best_1RM, skipped = best_1RM_per_day(workouts, exercise_name, dates)
-    plot_dates = sorted(best_1RM)
-    one_rms = [best_1RM[date] for date in plot_dates]
-    best = max(one_rms) if one_rms else None
+    best_weights, skipped = highest_weight_per_day(workouts, exercise_name, dates)
+    weights = [best_weights.get(day, 0.0) for day in dates]
+    period_best = max(weights) if weights else 0.0
+    best = period_best if period_best > 0 else None
 
     axes.clear()
     axes.set_axis_on()
-    axes.plot(plot_dates, one_rms, marker="o", label="Estimated 1RM")
+    axes.plot(dates, weights, linestyle="-", linewidth=2, label="Daily highest weight")
+    if best is not None and best > 0:
+        peak_index = weights.index(best)
+        axes.scatter(
+            [dates[peak_index]],
+            [best],
+            s=70,
+            color="#0f2a4b",
+            edgecolors="white",
+            linewidths=1,
+            zorder=3,
+            label="30-day highest",
+        )
     if goal is not None:
-        axes.axhline(y=goal, color="r", linestyle="--", label="Goal")
-    axes.set_title(f"{exercise_name} Estimated 1RM (Last {days} Days)")
+        axes.axhline(y=goal, color="r", linestyle="--", label="Weight goal")
+    axes.set_title(f"{exercise_name} Highest Weight (Last {days} Days)")
     axes.set_xlabel("Date")
-    axes.set_ylabel("Estimated 1RM (lbs)")
+    axes.set_ylabel("Highest Weight (lbs)")
     axes.set_xlim(dates[0], dates[-1])
-    axes.set_ylim(0, max(best or 0, goal or 0, 100) * 1.15)
+    upper_limit = max(150, goal * 1.15) if goal is not None else 150
+    axes.set_ylim(0, upper_limit)
     axes.xaxis.set_major_locator(DayLocator(interval=5))
     axes.xaxis.set_major_formatter(DateFormatter("%b %d"))
     axes.grid(True, alpha=0.25)

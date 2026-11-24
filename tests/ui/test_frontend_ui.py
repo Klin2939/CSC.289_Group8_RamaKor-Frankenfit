@@ -301,7 +301,7 @@ def test_homepage_redirects_to_login_without_user(ui_app):
     assert ui_app.current_user is None
 
 
-# Verify the homepage opens the Workout Planner and its filter controls.
+# Verify the homepage opens the Workout Tracker and its filter controls.
 def test_homepage_workout_card_opens_workout_planner(ui_app):
     ui_app.current_user = {
         "user_id": 7,
@@ -313,7 +313,7 @@ def test_homepage_workout_card_opens_workout_planner(ui_app):
     workout_card_title = find_widget(
         ui_app.frames["HomePage"],
         tk.Label,
-        "Workout Planner",
+        "Workout Tracker",
     )
     workout_card_title.event_generate("<Button-1>")
 
@@ -321,7 +321,7 @@ def test_homepage_workout_card_opens_workout_planner(ui_app):
     assert find_widget(
         ui_app.frames["WorkoutPage"],
         frontend_main.ttk.Label,
-        "Workout Planner",
+        "Workout Tracker",
     )
     assert find_widget(
         ui_app.frames["WorkoutPage"],
@@ -439,7 +439,7 @@ def test_workout_progress_page_refreshes_deadlift_graph(ui_app, monkeypatch):
     ).invoke()
 
     assert page.status.cget("text") == (
-        "Today's total logged deadlift weight: 225 lbs"
+        "Today's highest deadlift weight: 225 lbs"
     )
     assert page.deadlift_graph.axes.get_title() == (
         "Deadlift Progress - Last 30 Days"

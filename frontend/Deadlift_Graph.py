@@ -28,21 +28,21 @@ def daily_deadlift_weights(workouts, now=None):
         try:
             day = date.fromisoformat(str(workout["workout_date"]))
             weight = float(workout["weight"])
+            reps_value = workout["reps"]
+            reps = int(reps_value)
 
             if (
                 isinstance(workout["weight"], bool)
+                or isinstance(reps_value, bool)
+                or isinstance(reps_value, float) and not reps_value.is_integer()
                 or not isfinite(weight)
-                or weight < 0
+                or weight <= 0
+                or reps < 1
             ):
                 raise ValueError("Invalid weight")
 
             if day in totals:
-                total = totals[day] + weight
-
-                if not isfinite(total):
-                    raise ValueError("Total is too large")
-
-                totals[day] = total
+                totals[day] = max(totals[day], weight)
 
         except (KeyError, TypeError, ValueError, OverflowError):
             skipped += 1
@@ -77,27 +77,39 @@ def deadlift_graph(axes, workouts, goal=None, now=None):
         days,
         totals,
         color="#0f2a4b",
-        marker="o",
-        markersize=4,
         linewidth=2,
-        label="Daily logged deadlift weight",
+        label="Daily highest weight",
     )
+    period_best = max(totals)
+    if period_best > 0:
+        peak_index = totals.index(period_best)
+        axes.scatter(
+            [days[peak_index]],
+            [period_best],
+            s=70,
+            color="#0f2a4b",
+            edgecolors="white",
+            linewidths=1,
+            zorder=3,
+            label="30-day highest",
+        )
 
     if goal is not None:
         axes.axhline(
             goal,
             color="#5c3004",
             linestyle="--",
-            label=f"Daily total goal: {goal:g} lbs",
+            label="Weight goal",
         )
 
     axes.set(
         title="Deadlift Progress - Last 30 Days",
         xlabel="Date",
-        ylabel="Sum of logged weights (lbs)",
+        ylabel="Highest Weight (lbs)",
     )
     axes.set_xlim(days[0], days[-1])
-    axes.set_ylim(0, max(max(totals), goal or 0, 1) * 1.15)
+    upper_limit = max(150, goal * 1.15) if goal is not None else 150
+    axes.set_ylim(0, upper_limit)
     axes.xaxis.set_major_locator(DayLocator(interval=5))
     axes.xaxis.set_major_formatter(DateFormatter("%b %d"))
     axes.grid(True, alpha=0.25)

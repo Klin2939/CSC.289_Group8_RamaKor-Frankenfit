@@ -123,7 +123,7 @@ With the app open and signed in, verify the following frontend behavior:
    Select **Refresh** after adding a meal and confirm the total and graph
    update. Try a zero or negative goal and confirm it is rejected. Confirm
    **Home** returns to the dashboard and **Logout** returns to Login.
-6. Select **Workout Planner** and confirm it opens the Workout Planner page
+6. Select **Workout Tracker** and confirm it opens the Workout Tracker page
    with its exercise and workout controls. **Home** returns to the dashboard.
 7. Select the dashboard's **Workout Progress** card. Confirm the workout
    progress page opens. Select **Deadlift**, enter an optional positive weight

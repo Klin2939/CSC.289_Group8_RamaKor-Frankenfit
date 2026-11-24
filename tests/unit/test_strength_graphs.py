@@ -43,7 +43,7 @@ def test_bench_graph_helpers_select_best_valid_lift_and_count_bad_rows():
 
     best, skipped = best_1RM_per_day(workouts, "Bench Press", days)
 
-    assert best[date(2026, 10, 25)] == pytest.approx(110)
+    assert best[date(2026, 10, 25)] == pytest.approx(100)
     assert skipped == 6
     assert estimated_1RM(125, 1) == 125
     assert estimated_1RM(100, 5) == pytest.approx(116.6666667)
@@ -75,10 +75,14 @@ def test_bench_graph_handles_empty_data_optional_goal_and_bad_records():
         days=3,
     )
 
-    assert best == pytest.approx(116.6666667)
+    assert best == pytest.approx(100)
     assert skipped == 1
-    assert axes.get_title() == "Bench Press Estimated 1RM (Last 3 Days)"
-    assert [line.get_label() for line in axes.lines] == ["Estimated 1RM"]
+    assert axes.get_title() == "Bench Press Highest Weight (Last 3 Days)"
+    assert [line.get_label() for line in axes.lines] == ["Daily highest weight"]
+    assert axes.get_ylim() == (0, 150)
+    assert len(axes.lines[0].get_xdata()) == 3
+    assert len(axes.collections) == 1
+    assert axes.collections[0].get_label() == "30-day highest"
 
 
 # Verify squat graph helpers include zero days and reject invalid workouts.
@@ -90,12 +94,12 @@ def test_squat_graph_helpers_include_zero_days_and_reject_invalid_workouts():
 
     result_days, totals, skipped = daily_squat_weights(
         [
-            {"workout_name": " Squat ", "workout_date": "2026-10-25", "weight": 100},
-            {"workout_name": "BARBELL SQUAT", "workout_date": "2026-10-25", "weight": 50},
+            {"workout_name": " Squat ", "workout_date": "2026-10-25", "weight": 100, "reps": 5},
+            {"workout_name": "BARBELL SQUAT", "workout_date": "2026-10-25", "weight": 50, "reps": 1},
             {"workout_name": "Deadlift", "workout_date": "2026-10-25", "weight": 200},
             {"workout_name": "Squat", "workout_date": "invalid", "weight": 80},
-            {"workout_name": "Squat", "workout_date": "2026-10-25", "weight": True},
-            {"workout_name": "Squat", "workout_date": "2026-10-25", "weight": float("inf")},
+            {"workout_name": "Squat", "workout_date": "2026-10-25", "weight": True, "reps": 5},
+            {"workout_name": "Squat", "workout_date": "2026-10-25", "weight": float("inf"), "reps": 5},
             {"workout_name": "Squat", "workout_date": "2026-10-25"},
             {"workout_name": "Squat", "workout_date": "2026-10-25", "weight": 10**400},
         ],
@@ -103,7 +107,7 @@ def test_squat_graph_helpers_include_zero_days_and_reject_invalid_workouts():
     )
 
     assert result_days == days
-    assert totals[-1] == 150
+    assert totals[-1] == 100
     assert totals[0] == 0
     assert skipped == 5
 
@@ -123,7 +127,7 @@ def test_squat_graph_draws_daily_totals_with_or_without_goal():
 
     total, skipped = squat_graph(
         axes,
-        [{"workout_name": "Squat", "workout_date": "2026-10-25", "weight": 120}],
+        [{"workout_name": "Squat", "workout_date": "2026-10-25", "weight": 120, "reps": 1}],
         goal=300,
         now=date(2026, 10, 25),
     )
@@ -132,9 +136,13 @@ def test_squat_graph_draws_daily_totals_with_or_without_goal():
     assert skipped == 0
     assert axes.get_title() == "Squat Progress - Last 30 Days"
     assert [line.get_label() for line in axes.lines] == [
-        "Daily logged squat weight",
-        "Daily total goal: 300 lbs",
+        "Daily highest weight",
+        "Weight goal",
     ]
+    assert len(axes.collections) == 1
+    assert axes.collections[0].get_label() == "30-day highest"
+    assert axes.lines[0].get_marker() == "None"
+    assert axes.get_ylim() == (0, 345)
 
 
 # Verify daily deadlift weights total matching workouts and skip invalid rows.
@@ -145,11 +153,13 @@ def test_daily_deadlift_weights_totals_matching_workouts_and_skips_invalid_rows(
             "workout_name": "Deadlift",
             "workout_date": "2026-10-25",
             "weight": 100,
+            "reps": 3,
         },
         {
             "workout_name": "  BARBELL DEADLIFT ",
             "workout_date": "2026-10-25",
             "weight": 50,
+            "reps": 1,
         },
         {
             "workout_name": "Squat",
@@ -171,7 +181,7 @@ def test_daily_deadlift_weights_totals_matching_workouts_and_skips_invalid_rows(
     days, totals, skipped = daily_deadlift_weights(workouts, now)
 
     assert days == deadlift_last_30_days(now)
-    assert totals[-1] == 150
+    assert totals[-1] == 100
     assert totals[-2] == 0
     assert skipped == 2
 
@@ -195,6 +205,7 @@ def test_deadlift_graph_shows_daily_totals_and_optional_goal():
             "workout_name": "Deadlift",
             "workout_date": "2026-10-25",
             "weight": 225,
+            "reps": 1,
         },
     ]
 
@@ -204,8 +215,12 @@ def test_deadlift_graph_shows_daily_totals_and_optional_goal():
     assert skipped == 0
     assert axes.get_title() == "Deadlift Progress - Last 30 Days"
     assert axes.get_xlabel() == "Date"
-    assert axes.get_ylabel() == "Sum of logged weights (lbs)"
+    assert axes.get_ylabel() == "Highest Weight (lbs)"
     assert [line.get_label() for line in axes.lines] == [
-        "Daily logged deadlift weight",
-        "Daily total goal: 500 lbs",
+        "Daily highest weight",
+        "Weight goal",
     ]
+    assert len(axes.collections) == 1
+    assert axes.collections[0].get_label() == "30-day highest"
+    assert axes.lines[0].get_marker() == "None"
+    assert axes.get_ylim() == (0, 575)

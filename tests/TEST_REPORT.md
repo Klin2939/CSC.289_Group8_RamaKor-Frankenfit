@@ -104,7 +104,7 @@ No manually running Flask server is required.
 - Meal form missing-field, invalid-number, and API error handling
 - Meal filtering by name and macro range, including invalid range rejection
 - Home redirects to Login when no user is signed in
-- Workout Planner navigation and return to Home
+- Workout Tracker navigation and return to Home
 - Workout filtering by name/type and inclusive weight/reps limits
 - Show All Workouts behavior, invalid-range validation, and API failure handling
 - Exercise/type dropdowns, workout form submission, and invalid-date rejection

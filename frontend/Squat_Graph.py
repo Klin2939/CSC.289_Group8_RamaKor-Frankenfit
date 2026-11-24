@@ -32,23 +32,23 @@ def daily_squat_weights(workouts, now=None):
         try:
             day = date.fromisoformat(str(workout["workout_date"]))
             weight = float(workout["weight"])
+            reps_value = workout["reps"]
+            reps = int(reps_value)
 
-            # Checks for valid values, rejects negative numbers and infinity
+            # Only completed lifts with at least one rep count.
             if (
                 isinstance(workout["weight"], bool)
+                or isinstance(reps_value, bool)
+                or isinstance(reps_value, float) and not reps_value.is_integer()
                 or not isfinite(weight)
-                or weight < 0
+                or weight <= 0
+                or reps < 1
             ):
                 raise ValueError("Invalid weight")
 
-            # Add record weights for today within the 30 day timeframe
+            # Keep the highest weight lifted for each day.
             if day in totals:
-                total = totals[day] + weight
-
-                if not isfinite(total):
-                    raise ValueError("Total is too large")
-
-                totals[day] = total
+                totals[day] = max(totals[day], weight)
 
         except (KeyError, TypeError, ValueError, OverflowError):
             skipped += 1
@@ -85,10 +85,21 @@ def squat_graph(axes, workouts, goal=None, now=None):
         days, 
         totals, 
         color="#0f2a4b", 
-        marker="o", 
-        markersize=4, 
         linewidth=2, 
-        label="Daily logged squat weight"
+        label="Daily highest weight"
+        )
+    period_best = max(totals)
+    if period_best > 0:
+        peak_index = totals.index(period_best)
+        axes.scatter(
+            [days[peak_index]],
+            [period_best],
+            s=70,
+            color="#0f2a4b",
+            edgecolors="white",
+            linewidths=1,
+            zorder=3,
+            label="30-day highest",
         )
 
     # Draws a horizontal goal line
@@ -97,18 +108,19 @@ def squat_graph(axes, workouts, goal=None, now=None):
             goal,
             color="#5c3004",
             linestyle="--",
-            label=f"Daily total goal: {goal:g} lbs"
+            label="Weight goal"
         )
 
     axes.set(
         title="Squat Progress - Last 30 Days",
         xlabel="Date",
-        ylabel="Sum of logged weights (lbs)"
+        ylabel="Highest Weight (lbs)"
     )
 
     # Keeps the dates, goals, totals, etc. visible on the graph
     axes.set_xlim(days[0], days[-1])
-    axes.set_ylim(0, max(max(totals), goal or 0, 1) * 1.15)
+    upper_limit = max(150, goal * 1.15) if goal is not None else 150
+    axes.set_ylim(0, upper_limit)
 
     axes.xaxis.set_major_locator(DayLocator(interval=5))
     axes.xaxis.set_major_formatter(DateFormatter("%b %d"))
